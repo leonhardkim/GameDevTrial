@@ -12,12 +12,12 @@ export const FOES = {
   moth:    { hp: 26,  dmg: 8,  spd: 120, r: 15, xp: 2, rice: 0.55 },
   golem:   { hp: 260, dmg: 18, spd: 42,  r: 30, xp: 10, rice: 3, heavy: 0.2, armor: 4 },
   gnaw:    { hp: 700, dmg: 26, spd: 92, r: 38, xp: 40, rice: 14, heavy: 0.1, elite: true, armor: 5 },
-  earless: { hp: 26000, dmg: 34, spd: 60, r: 54, xp: 90, rice: 40, heavy: 0.02, elite: true, shoot: 2.2, ring: 9, armor: 6, leash: 330 },
+  earless: { hp: 60000, dmg: 48, spd: 60, r: 54, xp: 90, rice: 40, heavy: 0.02, elite: true, shoot: 2.2, ring: 9, armor: 6, leash: 330 },
   mothking:{ hp: 7000, dmg: 20, spd: 130, r: 34, xp: 60, rice: 30, heavy: 0.1, elite: true, draw: 'moth' },
   golemking:{ hp: 26000, dmg: 30, spd: 48, r: 54, xp: 120, rice: 60, heavy: 0, elite: true, draw: 'golem', armor: 8 },
   boss_moon:{ hp: 60000, dmg: 30, spd: 74, r: 60, xp: 200, rice: 150, heavy: 0, elite: true, shoot: 1.9, ring: 14, armor: 8 },
-  rubble:  { hp: 9000, dmg: 0, spd: 0, r: 46, xp: 0, rice: 0, heavy: 0, still: true },
-  maw:     { hp: 210000, dmg: 34, spd: 34, r: 150, xp: 0, rice: 0, heavy: 0, elite: true, armor: 8 },
+  rubble:  { hp: 22000, dmg: 0, spd: 0, r: 46, xp: 0, rice: 0, heavy: 0, still: true },
+  maw:     { hp: 400000, dmg: 34, spd: 34, r: 150, xp: 0, rice: 0, heavy: 0, elite: true, armor: 8 },
 };
 export const FOE_CAP = 230;
 
@@ -34,7 +34,7 @@ export const DUSK = {
     { t: 190, rate: 5.8, mix: { crumb: 3, runner: 4, lump: 3, spitter: 2, shell: 2 } },
     { t: 260, rate: 7.0, mix: { runner: 4, lump: 3, spitter: 3, shell: 3 } },
   ],
-  hp: 1.5, hpPerMin: 0.9, dmg: 1.25, dmgPerMin: 0.28, north: 1.6,
+  hp: 1.5, hpPerMin: 1.3, dmg: 1.3, dmgPerMin: 0.4, north: 2.2,
   fallenRate: 1.7, fallenHp: 1.5,          // 종탑이 무너진 뒤
   gnawEvery: 38, gnawAfterFall: 20,        // 정예 추격자
   towerBase: 26, towerPerFriend: 38,       // 종탑이 버티는 시간
@@ -43,12 +43,12 @@ export const DUSK = {
 // 각자를 둘러싸고 졸고 있는 무리. 늘 같은 자리, 같은 수, 같은 세기.
 export const GUARDS = {
   bori:     { hp: 1.3, dmg: 1.1, pack: { crumb: 9 } },
-  garam:    { hp: 2.4, dmg: 1.3, pack: { runner: 12 } },
-  manbok:   { hp: 4.5, dmg: 1.6, pack: { crumb: 12, lump: 4 } },
-  harin:    { hp: 7,   dmg: 1.9, pack: { crumb: 14, spitter: 6, lump: 3 } },
-  eungyeol: { hp: 11,  dmg: 2.2, pack: { runner: 16, lump: 5 } },
-  maru:     { hp: 16,  dmg: 2.5, pack: { lump: 6, shell: 6, spitter: 5 } },
-  sora:     { hp: 22,  dmg: 2.8, pack: { runner: 14, shell: 5, spitter: 5 } },
+  garam:    { hp: 3.2, dmg: 1.4, pack: { runner: 12 } },
+  manbok:   { hp: 7, dmg: 1.9, pack: { crumb: 12, lump: 4 } },
+  harin:    { hp: 14,  dmg: 2.4, pack: { crumb: 14, spitter: 6, lump: 3 } },
+  eungyeol: { hp: 24,  dmg: 2.9, pack: { runner: 16, lump: 5 } },
+  maru:     { hp: 34,  dmg: 3.4, pack: { lump: 6, shell: 6, spitter: 5 } },
+  sora:     { hp: 46,  dmg: 3.9, pack: { runner: 14, shell: 5, spitter: 5 } },
 };
 export const SAVED_BONUS = { dmg: 0.10, hp: 10 };   // 식탁에 의자가 하나 찰 때마다 영구히
 export const MAW = { summon: 5.5, ring: 3.4, slam: 4.6, pull: 13, slamDmg: 38, ringN: 16, start: { x: 1200, y: 1960 } };
@@ -147,7 +147,7 @@ export const ASKS = {
 // 구출. wait=버티는 시간(초), pace=손잡았을 때 걸음 배율
 export const RESCUE = {
   bori:     { kind: 'reach', wait: 60,  pace: 1.0 },
-  garam:    { kind: 'chase', wait: 95,  pace: 1.0, speed: 212, speedHelped: 178 },
+  garam:    { kind: 'chase', wait: 95,  pace: 1.0, speed: 224, speedHelped: 182 },
   manbok:   { kind: 'reach', wait: 95,  pace: 0.62, paceHelped: 0.8 },
   harin:    { kind: 'clear', wait: 135, pace: 0.95, need: 30, r: 340 },
   eungyeol: { kind: 'hold',  wait: 140, pace: 1.0, need: 15, r: 170 },
@@ -163,7 +163,7 @@ export const GRIP = 3, DOWN_TIME = 14, CHAIN_GAP = 34, CHAIN_SLOW = 0.03;
 export const SUPPORT = {
   bori:     { magnet: 0.6, name: '줍는 범위', icon: 'c_magnet' },
   manbok:   { every: 13, r: 270, hold: 2.4, name: '투망', icon: 'net' },
-  eungyeol: { every: 22, dmg: 220, name: '막차', icon: 'bus' },
+  eungyeol: { every: 24, dmg: 160, name: '막차', icon: 'bus' },
   harin:    { regen: 1.6, name: '응급처치', icon: 'heart' },
   maru:     { guard: 0.18, name: '방책', icon: 'w_anvil' },
   garam:    { dash: 0.35, dmg: 60, name: '이어달리기', icon: 'dash' },

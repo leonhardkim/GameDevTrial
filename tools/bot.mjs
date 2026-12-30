@@ -6,11 +6,11 @@ const hyp = Math.hypot;
 export function steer(S, tx, ty, skill, B) {
   const P = S.player; if ((B.think -= 1) <= 0) { B.think = Math.round(2 + (1 - skill) * 11);
     let ax = tx - P.x, ay = ty - P.y; const d = hyp(ax, ay) || 1, near = d < 30; ax /= d; ay /= d; if (near) { ax *= d / 30; ay *= d / 30; }
-    let rx = 0, ry = 0, dang = 0; const R = 90 + 60 * skill;
+    let rx = 0, ry = 0, dang = 0; const R = 95 + 25 * skill;
     for (const f of S.foes) { if (f.F.still || f.asleep) continue; const dx = P.x - f.x, dy = P.y - f.y, q = hyp(dx, dy) - f.r; if (q < R) { const k = (1 - Math.max(0, q) / R) * (0.5 + f.dmg / 14); rx += dx / (q + f.r) * k; ry += dy / (q + f.r) * k; dang += k; } }
     for (const b of S.bolts) { const dx = P.x - b.x, dy = P.y - 14 - b.y, q = hyp(dx, dy); if (q < 100 && skill > 0.3) { const s = (b.vx * dy - b.vy * dx) > 0 ? 1 : -1; rx += -b.vy / 180 * s * skill; ry += b.vx / 180 * s * skill; } }
     for (const m of S.marks) { const dx = P.x - m.x, dy = P.y - m.y, q = hyp(dx, dy); if (q < m.r + 15) { rx += dx / (q + 1) * 3 * (0.3 + skill); ry += dy / (q + 1) * 3 * (0.3 + skill); } }
-    const w = 0.55 + 0.75 * skill; let x = ax + rx * w, y = ay + ry * w;
+    const w = 0.8 + 0.15 * skill; let x = ax + rx * w, y = ay + ry * w;
     if (hyp(P.x - B.lx, P.y - B.ly) < 4 && d > 40) B.stuck = 7 + S.rng.int(5); B.lx = P.x; B.ly = P.y; if (B.stuck > 0) { B.stuck--; const s = B.side; [x, y] = [-y * s + x * 0.2, x * s + y * 0.2]; if (B.stuck === 0) B.side = -B.side; }
     const e = (1 - skill) * 0.5; x += S.rng.range(-e, e); y += S.rng.range(-e, e); const m = hyp(x, y); if (m > 1) { x /= m; y /= m; } S.input.mx = x; S.input.my = y; if (P.dashCd <= 0 && (dang > 2.2 && S.rng.next() < 0.3 + 0.6 * skill)) S.input.dash = true; }
 }
