@@ -19,16 +19,17 @@ addEventListener('resize', () => view.resize()); addEventListener('contextmenu',
 // ── 한 판 돌리기
 let runEnd = null, hidden = false, last = performance.now(), acc = 0, slow = 0, lastPick = 0;
 function frame(now) {
-  requestAnimationFrame(frame); let dt = Math.min(0.1, (now - last) / 1000); last = now; if (hidden) return; const sim = G.sim; if (warming && (G.scene2d || G.paused)) warming = !Art.warmStep(5); if (G.scene2d) { G.scene2d(dt); return; } if (!sim) return;
+  requestAnimationFrame(frame); const real = (now - last) / 1000; let dt = Math.min(0.1, real); last = now; if (hidden) return; if (real < 1) adapt(real); const sim = G.sim; if (warming && (G.scene2d || G.paused)) warming = !Art.warmStep(5); if (G.scene2d) { G.scene2d(dt); return; } if (!sim) return;
   input.enable(!G.paused && !!runEnd); const I = input.poll();
   if (!G.paused && runEnd) {
     acc += dt * G.speed * (slow > 0 ? 0.35 : 1); slow -= dt; sim.input.mx = I.mx; sim.input.my = I.my; if (I.dash) sim.input.dash = true; if (I.ok) G.onOk?.(); let n = 0;
     while (acc >= DT && n++ < 6 * G.speed && !G.paused) { acc -= DT; sim.step(); if (sim.events.length) { view.react(sim.events); for (const e of [...sim.events]) onEvent(e, sim); } if (sim.over) { const f = runEnd; runEnd = null; f(sim.over); break; } } if (n >= 6 * G.speed) acc = 0;
   }
   view.update(dt, G.paused); view.draw(); hudTick(sim, dt);
-  if (!S.lite && !view.lowres) { fps = fps * 0.98 + dt * 0.02; if (fps > 1 / 34 && ++bad > 240) { view.lowres = 0.7; view.resize(); } else if (fps <= 1 / 34) bad = 0; }   // 느린 기기는 해상도를 낮춘다
 }
-let fps = 1 / 60, bad = 0, warming = true; Art.warm({ people: ['dodam', ...EVERYONE], enemies: ['crumb', 'runner', 'lump', 'spitter', 'wisp', 'moth', 'shell', 'golem', 'gnaw'] });   // 표지와 대화 동안 그림을 미리 구워 전투 중 끊김을 막는다
+// 느린 기기는 해상도를 두 단계까지 낮춘다. 프레임 수가 아니라 느렸던 시간으로 잰다
+let slowFor = 0; function adapt(real) { if ((view.lowres || 1) <= 0.55) return; slowFor = Math.max(0, slowFor + (real > 1 / 36 ? real : -real)); if (slowFor > 3) { slowFor = 0; view.lowres = view.lowres ? 0.55 : 0.75; view.resize(); } }
+let warming = true; Art.warm({ people: ['dodam', ...EVERYONE], enemies: ['crumb', 'runner', 'lump', 'spitter', 'wisp', 'moth', 'shell', 'golem', 'gnaw'] });   // 표지와 대화 동안 그림을 미리 구워 전투 중 끊김을 막는다
 const guard = t => { if (t !== token) throw new Quit(); };
 async function runSim(sim) { const t = token; G.sim = sim; view.attach(sim); buildHud(sim); acc = 0; last = performance.now(); const o = await new Promise(r => { runEnd = r; }); guard(t); return o; }
 const endRun = v => { const f = runEnd; runEnd = null; f?.(v); };
