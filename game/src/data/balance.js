@@ -11,13 +11,13 @@ export const FOES = {
   wisp:    { hp: 12,  dmg: 5,  spd: 58,  r: 14, xp: 1, rice: 0.4 },
   moth:    { hp: 26,  dmg: 8,  spd: 120, r: 15, xp: 2, rice: 0.55 },
   golem:   { hp: 260, dmg: 18, spd: 42,  r: 30, xp: 10, rice: 3, heavy: 0.2, armor: 4 },
-  gnaw:    { hp: 1100, dmg: 26, spd: 92, r: 38, xp: 40, rice: 14, heavy: 0.1, elite: true, armor: 5 },
-  earless: { hp: 5200, dmg: 24, spd: 60, r: 54, xp: 90, rice: 40, heavy: 0.02, elite: true, shoot: 2.2, ring: 9, armor: 6, leash: 330 },
-  mothking:{ hp: 1500, dmg: 20, spd: 130, r: 34, xp: 60, rice: 30, heavy: 0.1, elite: true, draw: 'moth' },
-  golemking:{ hp: 5200, dmg: 30, spd: 48, r: 54, xp: 120, rice: 60, heavy: 0, elite: true, draw: 'golem', armor: 8 },
-  boss_moon:{ hp: 11000, dmg: 30, spd: 74, r: 60, xp: 200, rice: 150, heavy: 0, elite: true, shoot: 1.9, ring: 14, armor: 8 },
-  rubble:  { hp: 2400, dmg: 0, spd: 0, r: 46, xp: 0, rice: 0, heavy: 0, still: true },
-  maw:     { hp: 62000, dmg: 34, spd: 34, r: 150, xp: 0, rice: 0, heavy: 0, elite: true, armor: 8 },
+  gnaw:    { hp: 700, dmg: 26, spd: 92, r: 38, xp: 40, rice: 14, heavy: 0.1, elite: true, armor: 5 },
+  earless: { hp: 26000, dmg: 34, spd: 60, r: 54, xp: 90, rice: 40, heavy: 0.02, elite: true, shoot: 2.2, ring: 9, armor: 6, leash: 330 },
+  mothking:{ hp: 7000, dmg: 20, spd: 130, r: 34, xp: 60, rice: 30, heavy: 0.1, elite: true, draw: 'moth' },
+  golemking:{ hp: 26000, dmg: 30, spd: 48, r: 54, xp: 120, rice: 60, heavy: 0, elite: true, draw: 'golem', armor: 8 },
+  boss_moon:{ hp: 60000, dmg: 30, spd: 74, r: 60, xp: 200, rice: 150, heavy: 0, elite: true, shoot: 1.9, ring: 14, armor: 8 },
+  rubble:  { hp: 9000, dmg: 0, spd: 0, r: 46, xp: 0, rice: 0, heavy: 0, still: true },
+  maw:     { hp: 210000, dmg: 34, spd: 34, r: 150, xp: 0, rice: 0, heavy: 0, elite: true, armor: 8 },
 };
 export const FOE_CAP = 230;
 
@@ -34,26 +34,37 @@ export const DUSK = {
     { t: 190, rate: 5.8, mix: { crumb: 3, runner: 4, lump: 3, spitter: 2, shell: 2 } },
     { t: 260, rate: 7.0, mix: { runner: 4, lump: 3, spitter: 3, shell: 3 } },
   ],
-  hpPerMin: 0.55, dmgPerMin: 0.16, north: 0.9,
+  hp: 1.5, hpPerMin: 0.9, dmg: 1.25, dmgPerMin: 0.28, north: 1.6,
   fallenRate: 1.7, fallenHp: 1.5,          // 종탑이 무너진 뒤
   gnawEvery: 38, gnawAfterFall: 20,        // 정예 추격자
   towerBase: 26, towerPerFriend: 38,       // 종탑이 버티는 시간
   starve: 45, starveRate: 0.035,           // 종탑이 무너지고 45초 뒤부터 적 피해가 초당 늘어난다. 끝없는 버티기 방지
 };
+// 각자를 둘러싸고 졸고 있는 무리. 늘 같은 자리, 같은 수, 같은 세기.
+export const GUARDS = {
+  bori:     { hp: 1.3, dmg: 1.1, pack: { crumb: 9 } },
+  garam:    { hp: 2.4, dmg: 1.3, pack: { runner: 12 } },
+  manbok:   { hp: 4.5, dmg: 1.6, pack: { crumb: 12, lump: 4 } },
+  harin:    { hp: 7,   dmg: 1.9, pack: { crumb: 14, spitter: 6, lump: 3 } },
+  eungyeol: { hp: 11,  dmg: 2.2, pack: { runner: 16, lump: 5 } },
+  maru:     { hp: 16,  dmg: 2.5, pack: { lump: 6, shell: 6, spitter: 5 } },
+  sora:     { hp: 22,  dmg: 2.8, pack: { runner: 14, shell: 5, spitter: 5 } },
+};
+export const SAVED_BONUS = { dmg: 0.10, hp: 10 };   // 식탁에 의자가 하나 찰 때마다 영구히
 export const MAW = { summon: 5.5, ring: 3.4, slam: 4.6, pull: 13, slamDmg: 38, ringN: 16, start: { x: 1200, y: 1960 } };
 
 export const NIGHT = {
   len: 230, townSlow: 0.3,                 // 장터 안에서는 달이 천천히 진다
   safeR: 300,
   rings: [
-    { r: 300,  rate: 2.6, hp: 1,   dmg: 1,   rice: 1,   mix: { wisp: 6, moth: 1 } },
-    { r: 620,  rate: 3.6, hp: 2.6, dmg: 1.5, rice: 2,   mix: { wisp: 4, moth: 3, golem: 0.5 } },
-    { r: 930,  rate: 4.6, hp: 6.5, dmg: 2.2, rice: 4.2, mix: { wisp: 2, moth: 4, golem: 1.4 } },
+    { r: 300,  rate: 2.4, hp: 1.2, dmg: 1,   rice: 0.7, xp: 1,   mix: { wisp: 6, moth: 1 } },
+    { r: 620,  rate: 3.4, hp: 5,   dmg: 1.9, rice: 1.5, xp: 1.9,   mix: { wisp: 4, moth: 3, golem: 0.5 } },
+    { r: 930,  rate: 4.4, hp: 18,  dmg: 3.2, rice: 3.2, xp: 3.6, mix: { wisp: 2, moth: 4, golem: 1.4 } },
   ],
-  hpPerMin: 0.22,
+  hpPerMin: 0.3,
 };
 
-export const LEVEL = { base: 5, step: 3.6, pow: 1.32 };
+export const LEVEL = { base: 6, step: 5, pow: 1.45 };
 export const xpNeed = lv => Math.round(LEVEL.base + LEVEL.step * Math.pow(lv - 1, LEVEL.pow));
 
 export const SLOTS = 4;
@@ -94,8 +105,8 @@ export const CARDS = {
 
 // 몸에 밴 것: 영구 성장. cost*grow^단계
 export const TREE = {
-  t_atk:    { name: '손목 힘',   desc: '피해',            unit: '%',  v: 12, max: 20, cost: 18, grow: 1.30 },
-  t_hp:     { name: '밥심',      desc: '최대 체력',       unit: '',   v: 14, max: 15, cost: 15, grow: 1.30 },
+  t_atk:    { name: '손목 힘',   desc: '피해',            unit: '%',  v: 12, max: 20, cost: 18, grow: 1.36 },
+  t_hp:     { name: '밥심',      desc: '최대 체력',       unit: '',   v: 14, max: 15, cost: 15, grow: 1.36 },
   t_speed:  { name: '배달 다리', desc: '이동 속도',       unit: '%',  v: 3,  max: 8,  cost: 30, grow: 1.60 },
   t_regen:  { name: '속풀이',    desc: '초당 회복',       unit: '',   v: 0.35, max: 8, cost: 30, grow: 1.50 },
   t_crit:   { name: '칼눈',      desc: '치명타',          unit: '%',  v: 3,  max: 8,  cost: 35, grow: 1.50 },

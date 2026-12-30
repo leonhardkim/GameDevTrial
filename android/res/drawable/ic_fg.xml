@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 김 나는 밥그릇과 초승달. 잘려도 되는 가장자리 밖(가운데 지름 66)에 다 들어온다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 초승달 -->
+    <path android:fillColor="#FFFFE39A" android:pathData="M69,27A9.5,9.5 0,1 0,78 39.5A8,8 0,0 1,69 27z" />
+    <!-- 김 -->
+    <path android:strokeColor="#D9FFF6E6" android:strokeWidth="2.6" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M44,45c-3.5,-4 3.5,-7 0,-11.5M54,42c-3.5,-4 3.5,-7.5 0,-12.5" />
+    <!-- 밥 -->
+    <path android:fillColor="#FFFFFBF0" android:pathData="M33,60C33,53 38,52.5 40.5,51C44,47 50,46 54,47.5C59,45.5 65,48 67.5,51.5C71,52.5 75,54 75,60z" />
+    <path android:fillColor="#FFE9DCC6" android:pathData="M43,54.5m-1.5,0a1.5,0.9 0,1 1,3 0a1.5,0.9 0,1 1,-3 0M56,52.5m-1.5,0a1.5,0.9 0,1 1,3 0a1.5,0.9 0,1 1,-3 0M65,56m-1.5,0a1.5,0.9 0,1 1,3 0a1.5,0.9 0,1 1,-3 0" />
+    <!-- 그릇 -->
+    <path android:pathData="M30,59h48c0,11 -6.5,17.5 -13.5,20h-21C36.500,76.5 30,70 30,59z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="30" android:startY="59" android:endX="78" android:endY="79">
+                <item android:offset="0" android:color="#FFF08A4B" />
+                <item android:offset="1" android:color="#FFC9503F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFD08A" android:pathData="M29,57.500h50a1.7,1.7 0,0 1,0 3.4h-50a1.7,1.7 0,0 1,0 -3.4z" />
+    <path android:fillColor="#FF9C3A3A" android:pathData="M45,79h18v2.200a1.3,1.3 0,0 1,-1.3 1.3h-15.4a1.3,1.3 0,0 1,-1.3 -1.3z" />
+</vector>

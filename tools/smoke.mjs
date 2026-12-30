@@ -1,0 +1,3 @@
+import { Sim } from '../game/src/core/sim.js'; import { newProfile, beginRunForNight } from '../game/src/core/profile.js';
+const p = newProfile(3); p.loop = 1; let s = new Sim(p, 'dusk'); while (!s.over && s.clock < 600) { s.input.mx = Math.cos(s.clock); s.input.my = Math.sin(s.clock); s.step(); } console.log('dusk', s.over, s.clock.toFixed(1), 'kills', s.kills, 'lv', p.run.level);
+beginRunForNight(p); s = new Sim(p, 'night'); while (!s.over && s.clock < 900) { s.input.my = s.clock < 3 ? 1 : Math.sin(s.clock); s.input.mx = Math.cos(s.clock); s.step(); } console.log('night', s.over, s.clock.toFixed(1), 'kills', s.kills, 'lv', p.run.level, 'rice', p.rice);

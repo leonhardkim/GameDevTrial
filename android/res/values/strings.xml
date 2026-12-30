@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">오늘 저녁은 아홉 명</string>
+    <string name="webview_old">이 게임을 그리려면 Android System WebView 100 이상이 필요해요.\nPlay 스토어에서 WebView(또는 Chrome)를 업데이트한 뒤 다시 열어 주세요.</string>
+</resources>

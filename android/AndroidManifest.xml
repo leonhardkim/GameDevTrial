@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 권한을 하나도 요청하지 않는다. 버전과 SDK 수준은 이 파일이 유일한 원본이다(tools/build-apk.mjs가 읽는다).
+     디버그판의 앱 ID(.debug), 이름, debuggable은 빌드 스크립트가 바꾼다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.leonhardkim.dinnerfornine"
+    android:versionCode="1"
+    android:versionName="0.1.0">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- allowBackup: 서버도 계정도 없는 오프라인 게임이라 기기를 바꾸거나 잃으면 세이브를 되살릴 길이
+         시스템 백업뿐이다. 그래서 켜되, 백업 대상은 res/xml 규칙에서 세이브 폴더(files/saves)로만 한정한다. -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
+        android:appCategory="game"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
+        android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false">
+
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
+        <activity
+            android:name="io.github.leonhardkim.dinnerfornine.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="fullUser"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|fontWeightAdjustment|uiMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection|colorMode|mcc|mnc">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,114 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>소리 시험</title>
+<style>body{font:13px/1.5 monospace;background:#1d1a22;color:#eee;padding:12px}td,th{padding:1px 8px;text-align:right}button{margin:2px}.bad{color:#f77}</style>
+<h3>소리 시험</h3><div id="btn"></div><button id="run">측정 시작</button> <span id="st"></span><div id="out"></div><pre id="json"></pre>
+<script type="module">
+// 귀로 듣기: 버튼. 측정: ?auto=1 (결과는 #json 과, 서버가 받으면 POST /__result)
+import { audio } from '../src/audio/audio.js';
+import { Engine } from '../src/audio/engine.js';
+import { SONGS, compile } from '../src/audio/score.js';
+import { SFX } from '../src/audio/sfx.js';
+const NEED_SFX = 'hit crit kill bigkill hurt dash pick xp level card fuse buy deny tap text grab trip safe rescue bell crack towerfall die wake dawn boss roar bus net heal ready win door page'.split(' ');
+const NEED_MUSIC = 'title afternoon dusk dusk2 night market maw dinner sad'.split(' ');
+const $ = (i) => document.getElementById(i), RATE = 44100, db = (x) => +(20 * Math.log10(Math.max(x, 1e-9))).toFixed(1);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+for (const [list, f] of [[NEED_MUSIC, (n) => audio.music(n)], [['정지'], () => audio.music(null)], [['세기 0', '세기 1'], (n) => audio.intensity(+n.slice(3))], [NEED_SFX, (n) => audio.play(n)]]) {
+  const d = document.createElement('div');
+  for (const n of list) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { audio.init(); f(n); }; d.append(b); }
+  $('btn').append(d);
+}
+
+// BS.1770 가중 뒤 전체 평균(문턱 없음). 귀가 느끼는 크기에 가깝다.
+function kweight(x) {
+  const bq = (b0, b1, b2, a1, a2) => { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return (v) => { const y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; return y; }; };
+  const A = bq(1.53090959, -2.65116903, 1.16916686, -1.66363794, .71238065), B = bq(1, -2, 1, -1.98916967, .98919903), o = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) o[i] = B(A(x[i]));
+  return o;
+}
+function measure(ab) {
+  const L = ab.getChannelData(0), R = ab.getChannelData(1);
+  let peak = 0, e = 0, nan = 0, clip = 0, hi = 0, y = 0, z = 0, dc = 0;
+  const k = 1 - Math.exp(-2 * Math.PI * 4000 / RATE);
+  for (let i = 0; i < L.length; i++) {
+    const a = L[i], b = R[i];
+    if (!Number.isFinite(a) || !Number.isFinite(b)) { nan++; continue; }
+    const m = Math.max(Math.abs(a), Math.abs(b));
+    if (m > peak) peak = m;
+    if (m >= .97) clip++;
+    e += (a * a + b * b) / 2; dc += a;
+    y += k * (a - y); z += k * (a - y - z); hi += (a - y) ** 2;
+  }
+  const kl = kweight(L), kr = kweight(R), W = Math.floor(RATE * .1);
+  let ke = 0, km = 0, w = 0;
+  for (let i = 0; i < kl.length; i++) { const v = kl[i] ** 2 + kr[i] ** 2; ke += v; w += v; if (i % W === W - 1) { km = Math.max(km, w / W); w = 0; } }
+  return { peak: db(peak), rms: db(Math.sqrt(e / L.length)), lufs: +(-.691 + 10 * Math.log10(ke / L.length + 1e-12)).toFixed(1), mom: +(-.691 + 10 * Math.log10(km + 1e-12)).toFixed(1), hi4k: +(100 * hi / (e + 1e-12)).toFixed(1), clip, nan, dc: +(dc / L.length).toFixed(5), silent: peak < .001 };
+}
+/** 실제와 같은 스케줄러를 0.15초마다 돌리며 렌더한다. */
+async function render(sec, setup, step) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(sec * RATE), RATE), E = new Engine(ctx), info = { voices: 0, sfx: 0 };
+  setup(E);
+  const n = Math.floor(sec / .15);
+  for (let i = 1; i < n; i++) ctx.suspend(i * .15).then(() => { if (step) step(E, i * .15); E.tick(); info.voices = Math.max(info.voices, E.musicVoices); info.sfx = Math.max(info.sfx, E.sfxVoices.size); ctx.resume(); });
+  E.tick();
+  const ab = await ctx.startRendering();
+  return { ...measure(ab), ...info };
+}
+function song(E, name, lv) { E.level = lv; const s = E.makeSong(name); for (const k of E.songKeys(s.c)) E.buffer(k); E.song = s; E.startSong(s, 0, 0); }
+
+/** 악보 점검: 긴 음/센박이 화음에서 벗어난 곳, 동시에 울리는 반음·단9도 */
+function checkScore(name) {
+  const c = compile(name), S = c.song, B = S.beats, bad = [], N = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'], unit = B === 12 ? 3 : 1;
+  const nm = (m) => N[m % 12] + (Math.floor(m / 12) - 1), P = c.events.filter((e) => S.ch[e.ch].kind !== 'drum');
+  let mel = 0, chordTone = 0;
+  for (const e of P) {
+    if (S.ch[e.ch].kind !== 'mel') continue;
+    const h = c.chords.find((h) => e.t < h.t + h.d - 1e-6 && e.t >= h.t - 1e-6), iv = (e.m - h.c.root + 120) % 12, isMinor = h.c.iv[1] === 3;
+    mel++;
+    if (h.c.pcs.includes(e.m % 12)) { chordTone++; continue; }
+    if (e.d < unit * .9) continue; // 지나가는 음
+    const ok = iv === 2 || iv === 9 || (iv === 5 && isMinor) || (iv === 10 && isMinor) || (iv === 11 && !isMinor && !h.c.iv.includes(10));
+    if (!ok) bad.push(`${Math.floor(e.t / B) + 1}마디 ${e.ch} ${nm(e.m)} / ${h.c.name}`);
+  }
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length && P[j].t < P[i].t + P[i].d; j++) {
+    const a = P[i], b = P[j], ov = Math.min(a.t + a.d, b.t + b.d) - Math.max(a.t, b.t), d = Math.abs(a.m - b.m);
+    if (ov >= unit * .45 && (d === 1 || d === 13)) bad.push(`${Math.floor(b.t / B) + 1}마디 ${a.ch} ${nm(a.m)} × ${b.ch} ${nm(b.m)} (${ov.toFixed(1)}박)`);
+  }
+  return { bars: c.bars, sec: +(c.len * c.spb).toFixed(1), chordTonePct: Math.round(100 * chordTone / mel), clash: [...new Set(bad)] };
+}
+
+async function run() {
+  const R = { missing: [], score: {}, music: {}, sfx: {}, stress: {}, live: {} };
+  const only = new URLSearchParams(location.search).get('only');
+  for (const n of NEED_SFX) if (!SFX[n]) R.missing.push(n);
+  for (const n of NEED_MUSIC) { if (!SONGS[n]) R.missing.push(n); else R.score[n] = checkScore(n); }
+  for (const n of NEED_SFX) R.sfx[n] = await render(5, (E) => E.play(n));
+  for (const n of NEED_MUSIC) for (const lv of [0, 1]) {
+    if (only && only !== n) continue;
+    $('st').textContent = n + ' ' + lv;
+    R.music[n + '@' + lv] = await render(Math.min(R.score[n].sec + 3, +(new URLSearchParams(location.search).get('sec') || 999)), (E) => song(E, n, lv));
+  }
+  if (!only) {
+    let k = 0;
+    R.stress.dusk_all = await render(12, (E) => song(E, 'dusk', 1), (E) => { for (let i = 0; i < 6; i++) { E.play(['hit', 'kill', 'crit', 'pick', 'xp', 'bigkill'][i]); } E.play(NEED_SFX[k++ % NEED_SFX.length]); });
+    R.stress.maw_big = await render(6, (E) => song(E, 'maw', 1), (E) => { for (const n of ['rescue', 'towerfall', 'roar', 'boss', 'fuse', 'bell', 'win']) E.play(n); });
+    // 실제 AudioContext: 몰아 부르기, 곡 갈아타기, 멈춤/재개, 누수
+    const st = (t) => { R.live[t] = audio.stats(); };
+    audio.init(); audio.setVolumes({ master: .05 });
+    audio.music('title'); await wait(2500); st('title');
+    audio.music('dusk', { fade: .5 }); audio.intensity(1); await wait(4000); st('dusk');
+    audio.music('dusk2', { fade: 1 }); await wait(4500); st('dusk2_same_place');
+    for (let i = 0; i < 500; i++) audio.play(NEED_SFX[i % 34]); st('flood500');
+    audio.suspend(); await wait(300); for (let i = 0; i < 200; i++) audio.play('hit'); await wait(1500); st('suspended');
+    audio.resume(); await wait(150); st('resumed');
+    for (const n of NEED_MUSIC) audio.music(n, { fade: .2 }); // 빠르게 연속으로 바꾸기
+    await wait(1500); st('rapid'); audio.music(null, { fade: .2 }); await wait(6000); st('end');
+  }
+  const tab = (t, o) => { const ks = Object.keys(Object.values(o)[0] || {}); return `<h4>${t}</h4><table><tr><th></th>${ks.map((k) => `<th>${k}</th>`).join('')}</tr>${Object.entries(o).map(([n, r]) => `<tr class="${r.nan || r.silent || r.clip || (r.clash && r.clash.length) ? 'bad' : ''}"><th>${n}</th>${ks.map((k) => `<td>${r[k]}</td>`).join('')}</tr>`).join('')}</table>`; };
+  $('out').innerHTML = tab('악보', R.score) + tab('음악', R.music) + tab('효과음', R.sfx) + tab('겹침', R.stress) + tab('실시간', R.live);
+  $('json').textContent = JSON.stringify(R); $('st').textContent = '끝'; document.title = 'DONE';
+  return R;
+}
+const go = () => run().catch((e) => ({ error: String(e && e.stack || e) })).then((r) => { if (new URLSearchParams(location.search).has('auto')) fetch('/__result', { method: 'POST', body: JSON.stringify(r) }).catch(() => {}); });
+$('run').onclick = go;
+if (new URLSearchParams(location.search).has('auto')) go();
+</script></html>

@@ -1,0 +1,4 @@
+// 개발용 정적 서버: node tools/serve.mjs [포트]
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../game'), T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, port = +(process.argv[2] || 8123);
+http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!f.startsWith(R) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': (T[path.extname(f)] || 'application/octet-stream') + ';charset=utf-8', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(s); }).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port));

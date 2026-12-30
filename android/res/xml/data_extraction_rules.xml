@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 이상: 클라우드 백업과 기기 간 이동 모두 세이브만 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="saves/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="saves/" />
+    </device-transfer>
+</data-extraction-rules>
