@@ -1,0 +1,8 @@
+# 기획 원문은 저장소가 공개라서 올리지 않는다 (이 PC와 프로젝트 라이브러리에만 보관)
+/0[1-7]_*.md
+/build/
+/dist/
+*.keystore
+*.idsig
+.shots/
+node_modules/
