@@ -155,7 +155,7 @@ const K = {
     maw(`M-36,6 C-22,${-2 - q} 22,${-6 - q} 38,2 C34,${30 + q * 2} -26,${38 + q * 2} -36,6Z`, 1, 13, 37, 19, 7);
     plate(-15, -19, 12.5, .5, .3, { ring: '#c8a040', p: .24 }); plate(13, -20, 11, .5, .3, { ring: '#c8a040', p: .24 });
     S('M-28,-36 L-8,-31 M6,-32 L22,-37', INK, 5);
-    c.save(); c.globalAlpha = .9; for (let i = 0; i < 4; i++) { const w = i / 4 * TAU + a * .16, x = 46 + Math.cos(w) * 14 + 8, y = -38 + Math.sin(w) * 12; body(poly([x - 6, y - 6, x + 8, y - 3, x + 2, y + 8]), '#fff0b8', 0, { lw: 2.4 }); } c.restore();
+    c.save(); c.globalAlpha = .9; for (const [x, y, z, v] of [[50, -40, 1.25, .3], [64, -24, .8, 1.9], [40, -56, .62, 4]]) { c.save(); c.translate(x + Math.cos(a + v) * 1.6, y + Math.sin(a + v) * 2.6); c.rotate(v + q * .1); c.scale(z, z); body(poly([-8, -4, 0, -9, 9, -2, 5, 8, -5, 6]), '#fff0b8', 3, { lw: 2.4 }); c.restore(); } c.restore();
   } },
   maw: { n: 4, fps: 4, rim: '#ff9a6a', big: 1, res: .62, draw(a, f, hp) {
     const q = Math.sin(a), N = 26, col = '#7d2348';

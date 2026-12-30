@@ -1,5 +1,5 @@
 // 무기 투사체, 줍는 것, 아이콘. 그림은 100x100 공간(중심 0,0, 반지름 약 42)에서 한 번만 정의한다.
-import { c, L, setL, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, RES, rng } from './art_util.js';
+import { c, L, setL, withPen, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, RES, rng } from './art_util.js';
 import { flameSprite } from './art_enemy.js';
 
 const CR = '#fff1d2', ST = '#dfe8f2', STd = '#8f9dc0', WD = '#b98350', RED = '#e8513a', GD = '#ffcb45';
@@ -58,8 +58,8 @@ export const ICON = {
   c_crit() { O('M-44,4 C-24,-28 24,-28 44,4 C24,30 -24,30 -44,4Z', '#fffdf6', 6); O(E(0, 2, 17), '#5aa8d8', 4); F(E(0, 2, 8), OUT); F(E(-6, -5, 4.6), '#fff'); spark(30, -26, 17, GD); },
   // 몸에 밴 것
   t_hp() { bowl(4, RED, '#ffd35a', 38); O('M-33,4 C-40,-46 40,-46 33,4 C16,12 -16,12 -33,4Z', '#fffdf6', 7, { sh: '#d8c8d0' }); riceDots([[-12, -20, .4], [8, -26, -.4], [18, -8, .8], [-20, -4, 1.4], [0, -8, 0]]); },
-  t_atk() { O('M-42,26 C-40,2 -30,-6 -14,-8 C-12,-22 -10,-32 -2,-40 L20,-40 C28,-34 26,-24 18,-22 L12,-22 C12,-10 14,-4 20,-2 C36,2 42,16 40,32 C20,42 -26,40 -42,26Z', '#ffc79a', 9); S('M-14,-8 C-8,0 4,2 12,-4', OUT, 3.4); S('M8,-38 L8,-26 M17,-38 L16,-26', OUT, 3); spark(-32, -28, 13, GD); },
-  t_speed() { rot(4, 8, 0, () => shoe('#5aa8d8')); O('M-20,-12 C-42,-14 -46,-30 -44,-40 C-34,-32 -30,-34 -26,-42 C-20,-34 -14,-32 -8,-36 C-8,-24 -12,-16 -20,-12Z', '#fffdf6', 4); },
+  t_atk() { rot(4, 4, .42, () => { O('M-17,46 L-14,8 L16,8 L19,46Z', '#ffc79a', 5); O(R(-20, 16, 40, 15, 5), RED, 4); line(-18, 23.5, 18, 23.5, '#ffe3b0', 3.4); O(R(-26, -30, 52, 42, 15), '#ffc79a', 7); S('M-11,-28 L-11,-8 M2,-29 L2,-8 M14,-27 L14,-9', OUT, 3.4); limbs([[-20, 4, 10, 1, 13]], '#ffc79a', 3.6); }); for (const a of [-1.1, -.35]) limbs([[-20 + Math.sin(a) * 16, -14 - Math.cos(a) * 14, -20 + Math.sin(a) * 28, -14 - Math.cos(a) * 26, 5]], GD, 3.4); },
+  t_speed() { limbs([[-26, -6, -44, -30, 9, -40, -14], [-20, -8, -30, -38, 9, -30, -22], [-14, -10, -15, -38, 8, -19, -24]], '#fffdf6', 3.6); rot(4, 8, 0, () => shoe('#5aa8d8')); },
   t_regen() { O(heart(0, 0, 1.18), '#ff8a94', 9); rot(0, 0, -.6, () => { O(R(-34, -10, 68, 20, 9), '#f6d3a4', 4); F(R(-10, -8, 20, 16, 2), '#fff3dc'); for (const [x, y] of [[-4, -3], [4, -3], [-4, 4], [4, 4]]) F(E(x, y, 1.7), '#b98a6a'); }); },
   t_magnet() { S('M-28,0 C-26,-46 26,-46 28,0', OUT, 13); S('M-28,0 C-26,-46 26,-46 28,0', WD, 6.5); for (const [x, y] of [[-18, -6], [0, -12], [18, -6]]) rot(x, y, .3 * x / 18, () => riceGrain(), .4); O('M-42,-2 L42,-2 L32,38 L-32,38Z', '#d9a05a', 8); for (let i = 0; i < 3; i++) S(`M${-38 + i * 3},${9 + i * 10} L${38 - i * 3},${9 + i * 10}`, '#9a6238', 3); for (const x of [-20, 0, 20]) S(`M${x},0 L${x * .8},37`, '#9a6238', 3); },
   t_night() { moonS(38); rot(14, -8, 0, () => { O('M-24,0 C-12,-16 12,-16 24,0 C12,14 -12,14 -24,0Z', '#fffdf6', 3); F(E(0, 0, 8), '#4a5ab0'); F(E(0, 0, 3.6), OUT); }); spark(32, -34, 10); },
@@ -106,7 +106,7 @@ ICON.item = ICON.star;
 function riceGrain() { O('M0,-34 C24,-24 26,14 6,36 C-22,30 -28,-10 0,-34Z', '#fffdf6', 9, { sh: '#f0c890' }); S('M-10,-8 C-10,6 -6,16 -2,22', '#fff', 5); }
 function netArt(r, w) {
   const col = '#ffe9b8'; S(E(0, 0, r), OUT, w * 2.4 + 2);
-  const web = (st, lw) => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; line(0, 0, Math.cos(a) * r, Math.sin(a) * r, st, lw); } for (const k of [.34, .67]) { const p = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, b = a + TAU / 16; p.push(Math.cos(a) * r * k, Math.sin(a) * r * k, Math.cos(b) * r * k * .86, Math.sin(b) * r * k * .86); } S(poly(p), st, lw); } };
+  const web = (st, lw) => clip(E(0, 0, r), () => { const g = r / 3.2; for (let i = -7; i <= 7; i++) { S(`M${i * g - r},${-r} Q${i * g + g * .3},0 ${i * g + r},${r}`, st, lw); S(`M${i * g + r},${-r} Q${i * g - g * .3},0 ${i * g - r},${r}`, st, lw); } });
   web(OUT, w * 1.9); web(col, w * .8); S(E(0, 0, r), col, w);
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; O(E(Math.cos(a) * r, Math.sin(a) * r, w * 1.7), '#ff7a4a', 0, { lw: w * .6 }); }
 }

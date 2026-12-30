@@ -1,5 +1,5 @@
 // 사람: 전신(구운 프레임)과 초상.
-import { c, L, setL, withPen, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, now, flood, mk, DPR, RES } from './art_util.js';
+import { c, L, setL, withPen, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, RES } from './art_util.js';
 import { head, backHair, MOODS } from './art_heads.js';
 
 const face = (o) => ({ shape: 'round', skin: '#ffd9b8', iris: '#8a4a34', brow: '#4a2a34', ...o });
@@ -355,17 +355,17 @@ function portrait(id, mood, blink, px, dim) {
 export function drawPortrait(ctx, id, mood, x, y, w, h, o = {}) {
   if (!PEOPLE[id]) return;
   if (!MOODS[mood] || mood === 'sleep') mood = 'normal';
-  const t = o.t != null ? o.t : now(), k = Math.min(w / 320, h / 340);
+  const live = o.t != null, t = live ? o.t : 0, k = Math.min(w / 320, h / 340);
   const m = MOODS[mood], seed = id.length * 1.7 + id.charCodeAt(id.length - 1);
-  const blink = !m.eye && mood !== 'shock' && !o.dim && ((t + seed) % 3.7) < .13;
+  const blink = live && !m.eye && mood !== 'shock' && !o.dim && ((t + seed) % 3.7) < .13;
   let sc = 1; try { const T = ctx.getTransform(); sc = Math.hypot(T.a, T.b) || 1; } catch (e) { /* 오래된 엔진 */ }
   const s = portrait(id, mood, blink, k * 340 * sc, !!o.dim);
   const breathe = 1 + Math.sin(t * 2 + seed) * .006;
   ctx.save();
   ctx.translate(x + w / 2, y + h);
   if (o.flip) ctx.scale(-1, 1);
-  if (mood === 'cry' || mood === 'laugh') ctx.translate(0, Math.abs(Math.sin(t * (mood === 'cry' ? 5 : 8))) * 2.4 * k);
-  if (mood === 'angry') ctx.translate(Math.sin(t * 34) * .7 * k, 0);
+  if (live && (mood === 'cry' || mood === 'laugh')) ctx.translate(0, Math.abs(Math.sin(t * (mood === 'cry' ? 5 : 8))) * 2.4 * k);
+  if (live && mood === 'angry') ctx.translate(Math.sin(t * 34) * .7 * k, 0);
   ctx.scale(k, k * breathe);
   // 바닥에 맞춰 340에서 자른다
   ctx.drawImage(s.c, 0, 0, s.c.width, s.c.height * (358 / 362), -178, -358 + 0, 356, 358);
