@@ -89,17 +89,21 @@ export function limbs(list, col, ol = L, olc = OUT) {
 // ── 오프스크린 ──
 export const DPR = () => (typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1);
 export const RES = () => (DPR() >= 2.5 ? 3 : 2);
+// 굽는 캔버스는 CPU로 그린다(willReadFrequently): 작은 조각 수백 개는 이쪽이 몇 배 빠르고, 다 구운 뒤에는 텍스처 한 장으로 올라간다
+export const pen = (k) => k.getContext('2d', { willReadFrequently: true });
 export function mk(w, h) { const k = document.createElement('canvas'); k.width = Math.max(1, Math.ceil(w)); k.height = Math.max(1, Math.ceil(h)); return k; }
-export function flood(k, col, op = 'source-atop') { const g = k.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = op; g.fillStyle = col; g.fillRect(0, 0, k.width, k.height); g.restore(); return k; }
-function copy(k) { const n = mk(k.width, k.height); n.getContext('2d').drawImage(k, 0, 0); return n; }
+export function flood(k, col, op = 'source-atop') { const g = pen(k); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = op; g.fillStyle = col; g.fillRect(0, 0, k.width, k.height); g.restore(); return k; }
+function copy(k) { const n = mk(k.width, k.height); pen(n).drawImage(k, 0, 0); return n; }
 
+/** 다 구운 CPU 캔버스를 그리기용 캔버스로 옮긴다(매번 다시 올리지 않도록 한 번만) */
+export function upload(k, to) { const n = to || mk(k.width, k.height), g = n.getContext('2d'); g.clearRect(0, 0, n.width, n.height); g.drawImage(k, 0, 0); if (!to) k.width = k.height = 0; return n; }
 /** 용량 제한이 있는 캐시(화소 수 기준 LRU) */
 export class Cache {
   constructor(maxPx) { this.max = maxPx; this.px = 0; this.m = new Map(); }
   get(k, make) {
     let v = this.m.get(k);
     if (v) { if (this.px > this.max * 0.6) { this.m.delete(k); this.m.set(k, v); } return v; }
-    v = make(); this.m.set(k, v); this.px += v.c.width * v.c.height;
+    v = make(); v.c = upload(v.c); this.m.set(k, v); this.px += v.c.width * v.c.height;
     if (this.px > this.max) for (const [kk, o] of this.m) {
       if (this.px <= this.max || kk === k) break;
       this.m.delete(kk); this.px -= o.c.width * o.c.height; o.c.width = o.c.height = 0;
@@ -114,14 +118,14 @@ export class Cache {
 export function bake(o) {
   const res = o.res || RES();
   let k = mk(o.w * res, o.h * res);
-  const g = k.getContext('2d');
+  const g = pen(k);
   g.scale(res, res); g.translate(o.ox, o.oy);
   withPen(g, o.lw || 1.4, o.draw);
   if (o.tint) flood(k, o.tint);
   if (o.post) { withPen(g, o.lw || 1.4, o.post); }
   if (o.white) flood(k, o.white === true ? '#fffaf0' : o.white);
   if (o.rim || o.shadow) {
-    const n = mk(k.width, k.height), q = n.getContext('2d');
+    const n = mk(k.width, k.height), q = pen(n);
     if (o.shadow) { const s = o.shadow; q.save(); q.scale(res, res); q.translate(o.ox, o.oy); q.fillStyle = `rgba(38,16,52,${s[4] || 0.32})`; q.beginPath(); q.ellipse(s[0], s[1], s[2], s[3], 0, 0, TAU); q.fill(); q.restore(); }
     if (o.rim) {
       const sil = flood(copy(k), o.rim[1], 'source-in'), rr = o.rim[0] * res, N = rr > 5 ? 20 : 12;
@@ -135,3 +139,23 @@ export function bake(o) {
 export function put(ctx, s, x, y, k = 1, kx = k) { ctx.drawImage(s.c, x - s.ox * kx, y - s.oy * k, s.w * kx, s.h * k); }
 export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const now = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
+/**
+ * 큰 종이 몇 장(2048)에 작은 그림을 모아 둔다. drawImage의 원본이 같으면 GPU가 한 번에 묶어 그려
+ * 적 수백 마리가 열 배쯤 빨라진다. 자리가 없으면 가장 오래된 장을 통째로 비우고 다시 쓴다.
+ */
+export class Atlas {
+  constructor(pages = 2, size = 2048) { this.n = pages; this.size = size; this.pages = []; this.m = new Map(); this.cur = null; }
+  get(key, make) {
+    const v = this.m.get(key); if (v) return v;
+    const s = make(), w = s.c.width, h = s.c.height, p = this.room(w + 2, h + 2), r = { c: p.c, sx: p.x + 1, sy: p.y + 1, sw: w, sh: h, w: s.w, h: s.h, ox: s.ox, oy: s.oy };
+    p.g.drawImage(s.c, r.sx, r.sy); p.x += w + 2; p.row = Math.max(p.row, h + 2); p.keys.push(key); s.c.width = s.c.height = 0; this.m.set(key, r); return r;
+  }
+  fit(p, w, h) { if (p.x + w > this.size) { if (p.y + p.row + h > this.size) return false; p.x = 0; p.y += p.row; p.row = 0; } return p.y + h <= this.size; }
+  room(w, h) {
+    if (this.cur && this.fit(this.cur, w, h)) return this.cur;
+    let p; if (this.pages.length < this.n) { const c0 = mk(this.size, this.size); p = { c: c0, g: c0.getContext('2d') }; } else { p = this.pages.shift(); for (const k of p.keys) this.m.delete(k); p.g.clearRect(0, 0, this.size, this.size); }
+    p.x = p.y = p.row = 0; p.keys = []; this.pages.push(p); return (this.cur = p);
+  }
+}
+export const ATLAS = new Atlas(2);
+export function stamp(ctx, s, x, y, w, h) { ctx.drawImage(s.c, s.sx, s.sy, s.sw, s.sh, x, y, w, h); }

@@ -26,7 +26,7 @@ export class View {
       case 'kill': this.part(e.x, e.y - e.r * 0.5, e.elite ? 40 : 6, { c: ['#5b3f7a', '#8d6bb0', '#ffe9b8'], v: e.elite ? 240 : 100, r: e.elite ? 7 : 4 }); if (e.elite) this.bang(9); break;
       case 'boom': this.bang(2.5); this.part(e.x, e.y, 7, { c: ['#ffb04a', '#fff0c4', '#e8643c'], v: 150 }); break;
       case 'slam': this.bang(6); this.part(e.x, e.y, 14, { c: ['#c9405a', '#5b2a4a'], v: 180 }); break;
-      case 'phurt': this.bang(5); this.num(e.x, e.y - 50, '-' + short(e.d), '#ff5a5a', true); if (this.set.flash) this.flash = 0.35; break;
+      case 'phurt': this.bang(5); this.num(e.x, e.y - 50, '-' + short(e.d), '#ff5a5a', true); if (this.set.flash) this.flash = 0.35; if (!this.bubbles.dodam && this.t > (this.ouch || 0)) { this.ouch = this.t + 9; this.bark('dodam', this.sim.player.hp < this.sim.player.maxHp * 0.35 ? 'low' : 'hurt'); } break;
       case 'heal': this.part(e.x, e.y - 20, 12, { c: ['#9be38c', '#eaffd8'], up: 80, g: -40 }); break;
       case 'wind': this.part(e.x, e.y - 20, 40, { c: ['#fff', '#9be38c'], v: 260 }); this.bark('harin', 'support'); this.bang(8); break;
       case 'grab': this.part((this.sim.people[e.id].x + this.sim.player.x) / 2, this.sim.player.y - 26, 10, { c: ['#ff8fa3', '#ffe1c7'], up: 60, g: -20 }); this.bark(e.id, 'follow'); break;
@@ -40,7 +40,7 @@ export class View {
       case 'support': this.bark(e.id, 'support'); break;
       case 'towerfall': this.bang(14); if (this.set.flash) this.flash = 0.6; break;
       case 'crack': this.bang(12); break;
-      case 'level': this.part(this.sim.player.x, this.sim.player.y - 20, 24, { c: ['#fff6c9', '#ffd23e'], v: 170, up: 60 }); break;
+      case 'level': this.part(this.sim.player.x, this.sim.player.y - 20, 24, { c: ['#fff6c9', '#ffd23e'], v: 170, up: 60 }); if (Math.random() < 0.3) this.bark('dodam', 'level'); break;
     }
   }
   need(id) { const k = RESCUE[id]?.kind; return k && !['reach', 'final'].includes(k); }
@@ -51,6 +51,7 @@ export class View {
     for (const q of this.parts) { q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; } this.parts = this.parts.filter(q => q.life < q.max); for (const n of this.nums) n.t += dt; this.nums = this.nums.filter(n => n.t < 0.7);
     for (const i in this.bubbles) if ((this.bubbles[i].t -= dt) <= 0) delete this.bubbles[i];
     if (S.mode === 'dusk' && S.t > 0 && (this.barkT -= dt) <= 0) { this.barkT = 2.6; const a = FRIENDS.map(i => S.people[i]).filter(q => hyp(q.x - P.x, q.y - P.y) < 420 && !['safe', 'lost', 'enter'].includes(q.state)); const q = a[Math.floor(Math.random() * a.length)]; if (q && !this.bubbles[q.id]) this.bark(q.id, q.state === 'run' ? 'run' : q.state === 'follow' ? 'follow' : q.state === 'down' ? 'down' : this.need(q.id) && q.state !== 'ready' && Math.random() < 0.6 ? 'need' : 'help'); }
+    if (S.mode === 'night' && S.quiet && (this.barkT -= dt) <= 0) { this.barkT = 3.2; const a = Object.values(S.people).filter(q => hyp(q.x - P.x, q.y - P.y) < 260 && !this.bubbles[q.id]), q = a[Math.floor(Math.random() * a.length)]; if (q) this.bark(q.id, S.p.helped[q.id.slice(2)] ? 'follow' : 'help'); }
     this.crack += ((S.mode === 'dusk' && S.t > 0 ? 1 : 0) - this.crack) * dt * 0.8;
   }
   pose(q, S) { return { follow: 'hold', down: 'down', bell: 'bell', sing: 'sing', ready: 'cheer', trapped: 'down' }[q.state] || (S.mode === 'stroll' && q.id === 'bori' ? 'hide' : S.mode === 'dusk' && q.id === 'bori' && q.state === 'wait' ? 'hide' : 'idle'); }
@@ -65,13 +66,13 @@ export class View {
     for (const p of S.picks) if (inV(V, p.x, p.y, 20)) Art.drawPickup(c, p.kind, p.x, p.y, t + p.x);
     for (const o of S.items) if (inV(V, o.x, o.y, 60)) { c.fillStyle = `rgba(190,240,255,${0.16 + 0.1 * Math.sin(t * 3)})`; c.beginPath(); c.arc(o.x, o.y - 14, 34, 0, TAU); c.fill(); Art.drawIcon(c, o.kind, o.x, o.y - 16 + Math.sin(t * 2.4) * 4, 40); }
     // 세로 순서대로
-    const L = []; for (const p of S.map.props) if (p.x + 260 > V.x && p.x - 260 < V.x + V.w && p.y + 40 > V.y && p.y - 420 < V.y + V.h) L.push([p.y, 0, p]);
+    const L = [], hide = S.phase === 'maw' || S.phase === 'won'; for (const p of S.map.props) if (!(hide && ['tree', 'sign', 'bench', 'lamp'].includes(p.type) && p.y > 1900 && p.y < 2300 && Math.abs(p.x - 1200) < 420) && p.x + 260 > V.x && p.x - 260 < V.x + V.w && p.y + 40 > V.y && p.y - 420 < V.y + V.h) L.push([p.y, 0, p]);
     for (const f of S.foes) if (inV(V, f.x, f.y, f.r * 2 + 30)) L.push([f.y + (f.kind === 'maw' ? 40 : 0), 1, f]);
     for (const id in S.people) { const q = S.people[id]; if (q.state !== 'safe' && !q.hidden && !(q.state === 'lost') && inV(V, q.x, q.y, 80)) L.push([q.y, 2, q]); }
     L.push([S.player.y, 3, S.player]); if (S.busRun) L.push([S.busRun.y + 20, 4, S.busRun]); L.sort((a, b) => a[0] - b[0]);
     for (const [, k, o] of L) {
       if (k === 0) { const covers = S.player.y < o.y - o.h && S.player.y > o.y - 210 && Math.abs(S.player.x - o.x) < o.w / 2 + 20 && o.w > 60; if (covers) c.globalAlpha = 0.55; if (o.type === 'tower' && S.mode === 'dusk' && !S.tower.alive) Art.drawProp(c, { ...o, type: 'rubble', w: 150 }, { t, mood }); else Art.drawProp(c, o, { t, mood }); c.globalAlpha = 1; }
-      else if (k === 1) { if (o.kind === 'rubble') { Art.drawProp(c, { type: 'rubble', x: o.x, y: o.y + 14, w: 90, h: 30 }, { t, mood }); this.bar(c, o.x, o.y - 62, 70, o.hp / o.max, '#e8b04a'); } else { c.globalAlpha = o.asleep ? 0.8 : 1; Art.drawEnemy(c, o.art, o.x, o.y, o.r, { t: t + o.seed * 9, hit: o.hitT > 0 ? 1 : 0, dir: o.dir, seed: o.seed, hp: o.hp / o.max, slow: o.slowT > 0 || o.stunT > 0, burn: o.burnT > 0 }); c.globalAlpha = 1; if (o.F.elite && o.kind !== 'maw') this.bar(c, o.x, o.y - o.r * 2 - 14, o.r * 2.2, o.hp / o.max, '#e0405a'); if (o.asleep && o.F.elite) txt(c, 'z', o.x + o.r * 0.6, o.y - o.r * 2 - 20 + Math.sin(t * 2) * 4, 22, '#fff'); } }
+      else if (k === 1) { if (o.kind === 'rubble') { Art.drawProp(c, { type: 'rubble', x: o.x, y: o.y + 14, w: 90, h: 30 }, { t, mood }); this.bar(c, o.x, o.y - 62, 70, o.hp / o.max, '#e8b04a'); } else { c.globalAlpha = o.asleep ? 0.8 : 1; Art.drawEnemy(c, o.art, o.x, o.y, o.r, { t: t + o.seed * 9, hit: o.hitT > 0 ? (o.kind === 'maw' ? 0.14 : o.F.elite ? 0.4 : 1) : 0, dir: o.dir, seed: o.seed, hp: o.hp / o.max, slow: o.slowT > 0 || o.stunT > 0, burn: o.burnT > 0 }); c.globalAlpha = 1; if (o.F.elite && o.kind !== 'maw') this.bar(c, o.x, o.y - o.r * 2 - 14, o.r * 2.2, o.hp / o.max, '#e0405a'); if (o.asleep && o.F.elite) txt(c, 'z', o.x + o.r * 0.6, o.y - o.r * 2 - 20 + Math.sin(t * 2) * 4, 22, '#fff'); } }
       else if (k === 2) this.person(c, S, o, t);
       else if (k === 3) this.hero(c, S, t);
       else Art.drawShot(c, 'bus', o.x, o.y, { t, a: o.vx > 0 ? 0 : Math.PI, r: 60, life: 0.5 });
@@ -100,7 +101,7 @@ export class View {
   }
   clock(c, x, y, k, col) { c.fillStyle = 'rgba(30,15,35,.7)'; c.beginPath(); c.arc(x, y, 13, 0, TAU); c.fill(); c.fillStyle = col || (k > 0.5 ? '#9be38c' : k > 0.25 ? '#ffc44a' : '#ff5a5a'); c.beginPath(); c.moveTo(x, y); c.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(k, 0, 1)); c.fill(); }
   hero(c, S, t) {
-    const P = S.player; if (S.ride) { Art.drawShot(c, 'bus', P.x, P.y, { t, a: Math.PI / 2, r: 64, life: 0.5 }); return; } if (S.chain.length) { const q = S.people[S.chain[0]]; c.strokeStyle = '#f2c79b'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(P.x, P.y - 18); c.lineTo(q.x, q.y - 18); c.stroke(); for (let i = 1; i < S.chain.length; i++) { const a = S.people[S.chain[i - 1]], b = S.people[S.chain[i]]; c.beginPath(); c.moveTo(a.x, a.y - 18); c.lineTo(b.x, b.y - 18); c.stroke(); } }
+    const P = S.player; if (S.ride) { Art.drawShot(c, 'bus', P.x, P.y, { t, a: Math.PI / 2, r: 64, life: 0.5 }); return; } if (S.chain.length) { c.strokeStyle = '#f2c79b'; c.lineWidth = 5; c.lineCap = 'round'; let a = P; for (const id of S.chain) { const b = S.people[id]; if (hyp(a.x - b.x, a.y - b.y) < 130) { c.beginPath(); c.moveTo(a.x, a.y - 18); c.lineTo(b.x, b.y - 18); c.stroke(); } a = b; } }
     const blink = P.inv > 0 && P.dashT <= 0 && P.hurtT <= 0 && Math.sin(t * 40) > 0.3 && S.mode !== 'stroll'; if (P.dashT > 0) for (let i = 1; i < 4; i++) Art.drawPerson(c, 'dodam', P.x - Math.cos(P.da) * i * 22, P.y - Math.sin(P.da) * i * 22, { dir: P.dir, t, moving: true, pose: 'idle', scale: 1, alpha: 0.4 - i * 0.1 });
     Art.drawPerson(c, 'dodam', P.x, P.y, { dir: P.dir, t, moving: P.moving, pose: S.chain.length ? 'hold' : S.over?.why === 'dead' ? 'down' : 'idle', scale: 1, alpha: blink ? 0.6 : 1 });
     if (S.mode !== 'stroll') { this.bar(c, P.x, P.y + 7, 46, P.hp / P.maxHp, P.hp / P.maxHp > 0.35 ? '#8fdc7c' : '#ff5a5a'); if (P.dashCd > 0) this.bar(c, P.x, P.y + 15, 30, 1 - P.dashCd / S.stats.dashCd, '#8fd6e8'); }

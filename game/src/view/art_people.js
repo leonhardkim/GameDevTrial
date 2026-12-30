@@ -219,7 +219,8 @@ function boxOf(b) { const k = b.s * 1; return { w: 84 * k + 8, h: 74 * k + 10, o
 function frame(id, pose, moving, f, n) {
   return sprites.get(id + pose + (moving ? 'm' : '') + f + '/' + RES(), () => {
     const p = PEOPLE[id], b = p.b, x = BOX[id] || (BOX[id] = boxOf(b));
-    return bake({ ...x, lw: 1.3, res: RES() * (b.s < .6 ? 1.4 : 1), draw: () => figure(id, pose, moving, f, n), tint: p.night ? NIGHT_TINT : null, rim: [.8, p.night ? '#cfe0ff' : '#fff0d2'],
+    const up = pose === 'cheer' ? 26 * b.s : 0, dn = pose === 'down' ? 8 * b.s : 0; // 치켜든 물건과 쓰러진 팔이 잘리지 않게
+    return bake({ ...x, h: x.h + up + dn, oy: x.oy + up, lw: 1.3, res: RES() * (b.s < .6 ? 1.4 : 1), draw: () => figure(id, pose, moving, f, n), tint: p.night ? NIGHT_TINT : null, rim: [.8, p.night ? '#cfe0ff' : '#fff0d2'],
       shadow: pose === 'down' ? [0, -.5, 24 * b.s, 5.5 * b.s] : [0, -.5, (b.sw + 5) * b.s, 4.2 * b.s] });
   });
 }
@@ -373,4 +374,5 @@ export function drawPortrait(ctx, id, mood, x, y, w, h, o = {}) {
   ctx.restore();
 }
 /** 식탁용 */
-export const sitScale = (id) => ({ maru: 1.22, bori: .8, n_bori: .8, manbok: .94, eungyeol: 1.05 }[id] || 1);
+/** 미리 굽기 일감: 사람들의 걷기와 서기 */
+export function* warmPeople(ids) { for (const id of ids) if (PEOPLE[id]) { for (let f = 0; f < NF.idle; f++) { frame(id, 'idle', false, f, NF.idle); yield; } for (let f = 0; f < NF.walk; f++) { frame(id, 'idle', true, f, NF.walk); yield; } } }

@@ -1,5 +1,5 @@
 // 빈 것들. 몸 반지름 50 공간에서 그려 r에 맞춰 굽는다. 바닥은 y=+34.
-import { c, L, setL, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, TAU, Cache, bake, clamp, RES, rng, mk, flood } from './art_util.js';
+import { c, L, setL, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, TAU, Cache, bake, RES, mk, pen, flood, ATLAS, stamp } from './art_util.js';
 
 const INK = '#2a0f38', VOID = '#16061f';
 // 접시 같은 눈
@@ -182,28 +182,27 @@ const K = {
     body(poly([-52, 34, -44, 14, -26, 20, -22, 36]), '#9a8a9a', 5); body(poly([26, 36, 30, 16, 48, 18, 54, 36]), '#9a8a9a', 5);
   } },
 };
-const cache = new Cache(11e6), flat = new Cache(3e6);
+const cache = new Cache(7e6), flat = new Cache(3e6); // 큰 놈만. 작은 적은 ATLAS에 모은다
 const BX = { w: 190, h: 170, ox: 95, oy: 102 };
 const REF = { crumb: 14, runner: 13, lump: 26, spitter: 18, shell: 23, wisp: 14, moth: 15, golem: 30, gnaw: 38, earless: 54, boss_moon: 60, maw: 150, rubble: 46 };
 const boxOf = (kind) => (kind === 'maw' ? { w: 146, h: 140, ox: 73, oy: 74 } : BX);
 function spr(kind, f, dir, hp) {
-  return cache.get(kind + f + (dir < 0 ? 'L' : 'R') + (kind === 'maw' ? hp : '') + RES(), () => {
-    const k = K[kind], R0 = REF[kind], res = R0 / 50 * RES() * (k.res || (R0 < 20 ? 1.15 : 1));
+  return (K[kind].big ? cache : ATLAS).get('e' + kind + f + (dir < 0 ? 'L' : 'R') + (kind === 'maw' ? hp : ''), () => {
+    const k = K[kind], R0 = REF[kind], res = R0 / 50 * Math.min(2.3, RES()) * (k.res || (R0 < 20 ? 1.15 : 1));
     return bake({ ...boxOf(kind), res, lw: kind === 'maw' ? 2 : 4.2, draw: () => { if (dir < 0) c.scale(-1, 1); k.draw(f / k.n * TAU, f, hp); }, rim: [kind === 'maw' ? 1.2 : R0 < 20 ? 4.4 : R0 < 40 ? 3.2 : 1.8, k.rim], shadow: k.float ? [0, 38, 26, 7, .28] : kind === 'maw' ? null : [0, 34, 48, 11, .36] });
   });
 }
 // 한 가지 색 판(번쩍임, 느려짐): 절반 해상도면 충분하다
 function sil(kind, f, dir, hp, col) {
-  return flat.get(kind + f + (dir < 0 ? 'L' : 'R') + col, () => {
-    const s = spr(kind, f, dir, hp), n = mk(s.c.width * .6, s.c.height * .6), g = n.getContext('2d');
-    g.drawImage(s.c, 0, 0, n.width, n.height);
+  return (K[kind].big ? flat : ATLAS).get('f' + kind + f + (dir < 0 ? 'L' : 'R') + col, () => {
+    const s = spr(kind, f, dir, hp), sw = s.sw || s.c.width, sh = s.sh || s.c.height, n = mk(sw * .6, sh * .6), g = pen(n);
+    g.drawImage(s.c, s.sx || 0, s.sy || 0, sw, sh, 0, 0, n.width, n.height);
     flood(n, col, 'source-in');
-    return { c: n };
+    return { c: n, w: s.w, h: s.h, ox: s.ox, oy: s.oy };
   });
 }
-const flame = new Cache(4e5);
 export function flameSprite(f) {
-  return flame.get('f' + f, () => bake({ w: 30, h: 36, ox: 15, oy: 32, lw: 1.6, draw() {
+  return ATLAS.get('flame' + f, () => bake({ w: 30, h: 36, ox: 15, oy: 32, lw: 1.6, draw() {
     const w = Math.sin(f / 4 * TAU) * 3, v = Math.cos(f / 4 * TAU) * 2;
     O(`M-10,-6 C-12,-15 -5,-17 ${-4 + w},-27 C2,-22 4,-19 5,-15 C7,-17 ${7 + v},-20 ${8 + v},-21 C12,-13 12,-4 7,0 C2,3 -7,3 -10,-6Z`, '#ff6a34', 0, { ol: '#a82a2a', lw: 1.6 }); F(`M-5,-4 C-6,-10 -1,-11 ${w * .5},-18 C4,-13 7,-7 4,-1 C1,1 -4,1 -5,-4Z`, '#ffb03a'); F(E(0, -3, 2.6, 3.6), '#fff0a8');
   } }));
@@ -216,13 +215,16 @@ export function drawEnemy(ctx, kind, x, y, r, o = {}) {
   const hp = kind === 'maw' ? (o.hp == null || o.hp > .66 ? 3 : o.hp > .33 ? 2 : 1) : 0;
   const b = boxOf(kind), s = spr(kind, F0, dir, hp), q = r / 50 * (kind === 'maw' ? 1 : 1 + (sd - .5) * .1);
   const X = x - b.ox * q, Y = y - b.oy * q, W = b.w * q, H = b.h * q;
-  ctx.drawImage(s.c, X, Y, W, H);
+  const dr = k.big ? (q2) => ctx.drawImage(q2.c, X, Y, W, H) : (q2) => stamp(ctx, q2, X, Y, W, H);
+  dr(s);
   if (o.slow || o.hit > 0) {
     const pa = ctx.globalAlpha;
-    if (o.slow) { ctx.globalAlpha = pa * .42; ctx.drawImage(sil(kind, F0, dir, hp, '#7fd8ff').c, X, Y, W, H); }
-    if (o.hit > 0) { ctx.globalAlpha = pa * Math.min(1, o.hit) * .92; ctx.drawImage(sil(kind, F0, dir, hp, '#fffaf0').c, X, Y, W, H); }
+    if (o.slow) { ctx.globalAlpha = pa * .42; dr(sil(kind, F0, dir, hp, '#7fd8ff')); }
+    if (o.hit > 0) { ctx.globalAlpha = pa * Math.min(1, o.hit) * .92; dr(sil(kind, F0, dir, hp, '#fffaf0')); }
     ctx.globalAlpha = pa;
   }
-  if (o.burn) { const fs = flameSprite(((t * 12 + sd * 9) | 0) & 3), z = Math.min(2.4, .5 + r / 34); ctx.drawImage(fs.c, x - 15 * z + r * .2, y - 32 * z - r * .1, 30 * z, 36 * z); }
+  if (o.burn) { const fs = flameSprite(((t * 12 + sd * 9) | 0) & 3), z = Math.min(2.4, .5 + r / 34); stamp(ctx, fs, x - 15 * z + r * .2, y - 32 * z - r * .1, 30 * z, 36 * z); }
 }
 export const ENEMY_KINDS = Object.keys(K);
+/** 미리 굽기 일감: 적 종류들의 모든 프레임 */
+export function* warmEnemies(kinds) { for (const k0 of kinds) { const k = k0 === 'mothking' ? 'moth' : k0 === 'golemking' ? 'golem' : k0; if (!K[k]) continue; for (let f = 0; f < K[k].n; f++) for (const d of [1, -1]) { spr(k, f, d, k === 'maw' ? 3 : 0); yield; sil(k, f, d, k === 'maw' ? 3 : 0, '#fffaf0'); yield; } } }

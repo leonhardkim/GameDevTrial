@@ -44,7 +44,7 @@ export class Sim {
     }
     this.updateTower();
   }
-  updateTower() { const m = DUSK.towerBase + DUSK.towerPerFriend * FRIENDS.filter(i => this.p.rescued[i]).length; this.tower.left += m - this.tower.max; this.tower.max = m; }
+  updateTower() { const m = DUSK.towerBase + DUSK.towerPerFriend * FRIENDS.filter(i => this.p.rescued[i]).length + (this.p.helped.seul ? DUSK.towerHelped : 0); this.tower.left += m - this.tower.max; this.tower.max = m; }
 
   // ── 조회 도우미
   nearest(x, y, d, skip) { let b = null, bd = d * d; for (const f of this.foes) { if (f.dead || skip?.has(f.id) || f.kind === 'rubble' && bd < 130 * 130 && b) continue; const dx = f.x - x, dy = f.y - y, k = hyp(dx, dy) - f.r; const q = k > 0 ? k * k : 0; if (q < bd && !(f.kind === 'rubble' && q > 16900)) { bd = q; b = f; } } return b; }
@@ -82,7 +82,7 @@ export class Sim {
   // ── 한 스텝
   step(dt = DT) {
     this.events.length = 0; if (this.over) return; this.clock += dt; this.p.time += dt;
-    this.stepPlayer(dt); if (this.mode !== 'stroll') { this.stepFoes(dt); if (!this.quiet) stepWeapons(this, dt); this.stepShots(dt); this.stepBolts(dt); this.stepMarks(dt); this.stepPicks(dt); }
+    this.stepPlayer(dt); if (this.mode !== 'stroll') { this.stepFoes(dt); if (!this.quiet) stepWeapons(this, dt); else for (const s of this.shots) if (s.owner && !s.spiral) s.dead = true; this.stepShots(dt); this.stepBolts(dt); this.stepMarks(dt); this.stepPicks(dt); }
     if (this.over) return; this.stepPeople(dt); this.mode === 'dusk' ? this.stepDusk(dt) : this.mode === 'night' ? this.stepNight(dt) : 0; this.findNear();
     this.compact();
   }
@@ -96,7 +96,7 @@ export class Sim {
   pace() { let m = 1; for (const id of this.chain) m = Math.min(m, (this.p.helped[id] && RESCUE[id].paceHelped) || RESCUE[id].pace); return m * (1 - CHAIN_SLOW * this.chain.length); }
   stepPlayer(dt) {
     const P = this.player, I = this.input; P.inv = Math.max(0, P.inv - dt); P.hurtT = Math.max(0, P.hurtT - dt); P.dashCd = Math.max(0, P.dashCd - dt); this.heal(this.stats.regen * dt);
-    if (this.ride) { this.stepRide(dt); return; }
+    if (this.ride) { I.dash = false; this.stepRide(dt); return; }
     let mx = I.mx, my = I.my; const m = hyp(mx, my); if (m > 1) { mx /= m; my /= m; } P.moving = m > 0.12; if (P.moving) { P.face = Math.atan2(my, mx); if (Math.abs(mx) > 0.15) P.dir = mx > 0 ? 1 : -1; } else mx = my = 0;
     if (I.dash) { I.dash = false; if (P.dashCd <= 0) { P.dashT = PLAYER.dashTime; P.dashCd = this.stats.dashCd; P.inv = Math.max(P.inv, 0.32); P.da = P.face; P.dhit = new Set(); this.ev('dash', { x: P.x, y: P.y }); } }
     if (P.dashT > 0) { P.dashT -= dt; P.x += Math.cos(P.da) * PLAYER.dashSpeed * dt; P.y += Math.sin(P.da) * PLAYER.dashSpeed * dt; if (this.p.live?.garam && this.mode === 'dusk') this.inCircle(P.x, P.y, 34, f => { if (!P.dhit.has(f.id)) { P.dhit.add(f.id); this.hurt(f, SUPPORT.garam.dmg * this.supMul(), { push: 200, px: P.x, py: P.y }); } }); }
@@ -121,7 +121,7 @@ export class Sim {
       if (f.burnT > 0) { f.burnT -= dt; f.burnA += dt; if (f.burnA >= 0.4) { f.burnA = 0; this.hurt(f, f.burnD * 0.4, { dot: true }); if (f.dead) continue; } }
       if (f.F.still) continue;
       let tx = P.x, ty = P.y, d = hyp(tx - f.x, ty - f.y); 
-      if (this.chain.length && !f.F.elite) for (const id of this.chain) { const q = this.people[id], e = hyp(q.x - f.x, q.y - f.y); if (e < d * 0.75) { d = e; tx = q.x; ty = q.y; } }
+      if (this.chain.length && !this.ride && !f.F.elite) for (const id of this.chain) { const q = this.people[id], e = hyp(q.x - f.x, q.y - f.y); if (e < d * 0.75) { d = e; tx = q.x; ty = q.y; } }
       let v = f.spd * (f.slowT > 0 ? 0.5 : 1); if (f.stunT > 0) v = 0;
       if (f.pack && f.asleep) { if (d < 250) f.asleep = false; else continue; }
       if (f.F.leash || f.home) { const hx = f.hx, hy = f.hy, L = f.F.leash || 430; if (f.asleep) { if (d < L * 0.85) f.asleep = false; else v = 0; } else if (hyp(P.x - hx, P.y - hy) > L * 1.5) { tx = hx; ty = hy; d = hyp(tx - f.x, ty - f.y); if (d < 60) { f.asleep = true; f.hp = Math.min(f.max, f.hp + f.max * 0.1); } } }
@@ -137,7 +137,7 @@ export class Sim {
       if (f.F.shoot && f.stunT <= 0 && !f.asleep && (f.atk -= dt) <= 0 && d < 420) { f.atk = f.F.shoot; const n = f.F.ring || 1; for (let i = 0; i < n; i++) { const b = n > 1 ? i / n * TAU + f.seed * 6 + this.clock : a; this.bolt(f.x, f.y - f.r * 0.5, b, n > 1 ? 130 : 175, f.dmg * (n > 1 ? 0.6 : 1), n > 1 ? 11 : 9); } this.ev('spit', { x: f.x, y: f.y }); }
       if (f.dmg > 0 && !f.asleep && f.cd <= 0 && f.stunT <= 0 && !this.quiet) {
         if (hyp(P.x - f.x, P.y - f.y) < f.r * 0.85 + PLAYER.r) { if (this.hitPlayer(f.dmg, f.x, f.y)) f.cd = 0.6; if (this.over) return; }
-        for (const id of this.chain) { const q = this.people[id]; if (q.inv <= 0 && hyp(q.x - f.x, q.y - f.y) < f.r * 0.8 + 11) { this.bump(q); f.cd = 1; break; } }
+        if (!this.ride) for (const id of this.chain) { const q = this.people[id]; if (q.inv <= 0 && hyp(q.x - f.x, q.y - f.y) < f.r * 0.8 + 11) { this.bump(q); f.cd = 1; break; } }
       }
       if (!f.F.elite && d > 1000) { f.dead = true; }
     }
@@ -174,8 +174,9 @@ export class Sim {
   grab(q) {
     const first = !q.touched; q.touched = true; q.state = 'follow'; q.grip = this.stats.grip + (this.p.helped[q.id] ? HELPED.grip : 0); q.inv = 1; if (!this.chain.includes(q.id)) this.chain.push(q.id); this.ev('grab', { id: q.id, first });
   }
-  bump(q) { q.grip--; q.inv = 1.1; this.ev('bump', { id: q.id, left: q.grip }); if (q.grip <= 0) { q.state = 'down'; q.downT = q.downMax = DOWN_TIME + (this.p.helped[q.id] ? HELPED.down : 0); this.chain = this.chain.filter(i => i !== q.id); this.ev('trip', { id: q.id }); } }
-  lose(q) { q.state = 'lost'; this.lostNow.push(q.id); this.ev('lost', { id: q.id, x: q.x, y: q.y }); for (const f of this.foes) if (f.guard === q.id) { f.guard = null; if (f.kind === 'rubble') f.dead = true; } }
+  bump(q) { q.grip--; q.inv = 1.1; this.ev('bump', { id: q.id, left: q.grip }); if (q.grip <= 0) { q.state = 'down'; q.hidden = false; q.downT = q.downMax = DOWN_TIME + (this.p.helped[q.id] ? HELPED.down : 0); this.chain = this.chain.filter(i => i !== q.id); this.ev('trip', { id: q.id }); } }
+  towerFall() { this.tower.alive = false; this.tower.left = 0; this.phase = 'raid'; this.fallT = this.t; this.p.bestTower = Math.max(this.p.bestTower, this.t); this.ev('towerfall'); }
+  lose(q) { q.state = 'lost'; this.lostNow.push(q.id); if (q.id === 'seul') this.towerFall(); this.ev('lost', { id: q.id, x: q.x, y: q.y }); for (const f of this.foes) if (f.guard === q.id) { f.guard = null; if (f.kind === 'rubble') f.dead = true; } }
   arrive(q) {
     const id = q.id, first = !this.p.rescued[id]; q.state = 'enter'; this.p.rescued[id] = true; this.p.live[id] = true; this.savedNow.push(id); this.refresh(); this.updateTower(); this.ev('safe', { id, first });
     if (id === 'seul') this.startMaw();
@@ -226,7 +227,7 @@ export class Sim {
   edge() { const P = this.player, w = this.view.hw + 45, h = this.view.hh + 45; let x, y, i = 0; do { let u = this.rng.next() * (w + h) * 4; if (u < w * 2) { x = P.x - w + u; y = P.y - h; } else if ((u -= w * 2) < w * 2) { x = P.x - w + u; y = P.y + h; } else if ((u -= w * 2) < h * 2) { x = P.x - w; y = P.y - h + u; } else { x = P.x + w; y = P.y - h + u - h * 2; } } while (++i < 12 && (x < this.map.bounds.x0 || y < this.map.bounds.y0 || x > this.map.bounds.x1 || y > this.map.bounds.y1)); return [clamp(x, this.map.bounds.x0, this.map.bounds.x1), clamp(y, this.map.bounds.y0, this.map.bounds.y1)]; }
   stepDusk(dt) {
     this.t += dt; if (this.t < 0) return; const D = DUSK, t = this.t; if (!this.cracked) { this.cracked = true; this.ev('crack'); }
-    if (this.tower.alive && this.phase === 'raid') { const b = this.tower.left; this.tower.left -= dt; if (b > 8 && this.tower.left <= 8) this.ev('towerlow'); if (t > this.p.bestTower + 3 && !this.held && this.p.bestTower > 0) { this.held = true; this.ev('towerhold'); } if (this.tower.left <= 0) { this.tower.alive = false; const s = this.people.seul; s.state = 'lost'; this.lostNow.push('seul'); this.fallT = t; this.p.bestTower = Math.max(this.p.bestTower, t); this.ev('towerfall'); } }
+    if (this.tower.alive && this.phase === 'raid') { const b = this.tower.left; this.tower.left -= dt; if (b > 8 && this.tower.left <= 8) this.ev('towerlow'); if (t > this.p.bestTower + 3 && !this.held && this.p.bestTower > 0) { this.held = true; this.ev('towerhold'); } if (this.tower.left <= 0) { this.people.seul.state = 'lost'; this.lostNow.push('seul'); this.towerFall(); } }
     this.starve = this.tower.alive ? 0 : Math.max(0, t - this.fallT - D.starve);
     this.stepSupport(dt); if (this.phase === 'maw') { this.stepMaw(dt); return; }
     const w = this.waveAt(t), P = this.player, fallen = !this.tower.alive, north = 1 + D.north * clamp((2300 - P.y) / 2000, 0, 1), m = { hp: D.hp * (1 + D.hpPerMin * t / 60) * north * (fallen ? D.fallenHp : 1), dmg: D.dmg + D.dmgPerMin * t / 60 };

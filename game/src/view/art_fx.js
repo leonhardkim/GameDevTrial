@@ -1,5 +1,5 @@
 // 무기 투사체, 줍는 것, 아이콘. 그림은 100x100 공간(중심 0,0, 반지름 약 42)에서 한 번만 정의한다.
-import { c, L, setL, withPen, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, RES, rng } from './art_util.js';
+import { c, L, setL, withPen, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, RES, rng, ATLAS, stamp } from './art_util.js';
 import { flameSprite } from './art_enemy.js';
 
 const CR = '#fff1d2', ST = '#dfe8f2', STd = '#8f9dc0', WD = '#b98350', RED = '#e8513a', GD = '#ffcb45';
@@ -136,8 +136,8 @@ export function drawIcon(ctx, name, x, y, s) {
 
 // ── 투사체 ──
 const sp = new Cache(8e6);
-const G = (name, r, draw, o = {}) => sp.get(name + RES(), () => bake({ w: 124, h: 124, ox: 62, oy: 62, res: r / 42 * RES() * 1.1, lw: Math.max(4, 58 / r), draw, rim: [Math.max(2.5, 40 / r), '#fff3da'], ...o }));
-function blit(ctx, s, x, y, a, k, ky = k) { ctx.save(); ctx.translate(x, y); if (a) ctx.rotate(a); ctx.scale(k, ky); ctx.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); ctx.restore(); }
+const G = (name, r, draw, o = {}) => ATLAS.get('s' + name, () => bake({ w: 124, h: 124, ox: 62, oy: 62, res: r / 42 * RES() * 1.1, lw: Math.max(4, 58 / r), draw, rim: [Math.max(2.5, 40 / r), '#fff3da'], ...o }));
+function blit(ctx, s, x, y, a, k, ky = k) { ctx.save(); ctx.translate(x, y); if (a) ctx.rotate(a); ctx.scale(k, ky); s.sw ? stamp(ctx, s, -s.ox, -s.oy, s.w, s.h) : ctx.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); ctx.restore(); }
 const PUFF = (i) => G('puff' + i, 26, () => { const r = rng(i + 5); for (const [k, col] of [[1, '#c83224'], [.8, '#f05a34'], [.5, '#ff9a5a']]) for (let j = 0; j < 7; j++) { const a = j / 7 * TAU + i, d = 22 * k * (.7 + r() * .4); F(E(Math.cos(a) * d - (1 - k) * 8, Math.sin(a) * d - (1 - k) * 10, 17 * k), col); } for (let j = 0; j < 9; j++) F(E((r() - .5) * 60, (r() - .5) * 60, 2.6), '#ffd08a'); }, { rim: null });
 const BOOM = () => sp.get('boom' + RES(), () => bake({ w: 124, h: 124, ox: 62, oy: 62, res: 2.2, lw: 2.4, draw() { O(star5(0, 0, 58, 12, .72), '#ff8a3c', 0, { ol: '#c23a2c' }); F(star5(0, 0, 47, 11, .7, .2), '#ffc845'); F(star5(0, 0, 32, 9, .68, .1), '#fff3b8'); for (let i = 0; i < 7; i++) rot(Math.cos(i * .9) * 44, Math.sin(i * .9) * 44, i, () => O(poly([-5, -4, 6, -2, 2, 6]), '#8a5048', 0, { lw: 1.6 })); } }));
 const YUK = (f) => sp.get('yuk' + f + RES(), () => bake({ w: 124, h: 124, ox: 62, oy: 62, res: 74 / 58 * RES() * .75, lw: 1.8, draw() { const p = []; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, r = 52 + Math.sin(i * 2.4) * 4 + Math.sin(i * 1.3 + 1) * 3; p.push(Math.cos(a) * r, Math.sin(a) * r); } O(poly(p), '#d8321f', 4, { ol: '#7a1a2a', hi: '#ff9a5a', sh: '#9c1f28' }); const r = rng(9); for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r() * 36; rot(Math.cos(a) * d, Math.sin(a) * d, r() * 6, () => (i % 3 ? limbs([[-6, 0, 6, 1, 3.4, 0, -4]], '#8fc25a', 0) : F(R(-5, -3, 10, 6, 2), '#a8543c'))); } for (let i = 0; i < 9; i++) { const a = r() * TAU, d = 10 + r() * 34, q = (f / 4 + r()) % 1, z = 2 + q * 7; if (q < .85) { F(E(Math.cos(a) * d, Math.sin(a) * d, z), '#ff7a3c'); S(E(Math.cos(a) * d, Math.sin(a) * d, z), '#ffd08a', 1.6); F(E(Math.cos(a) * d - z * .3, Math.sin(a) * d - z * .3, z * .25), '#fff'); } } } }));
@@ -153,7 +153,7 @@ const SH = {
     for (const [R1, w, col] of [[r, .34, 'rgba(255,176,72,.55)'], [r * .98, .2, 'rgba(255,240,190,.9)'], [r * .97, .07, '#ffffff']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, R1, a0, a1); ctx.arc(x - Math.cos(a) * r * w * .4, y - Math.sin(a) * r * w * .4, R1 * (1 - w), a1, a0, true); ctx.closePath(); ctx.fill(); }
     blit(ctx, G('ladleS', 30, () => { limbs([[0, 58, 0, -20, 8]], ST); O('M-22,-34 C-22,-8 22,-8 22,-34Z', ST, 7, { sh: STd }); O(E(0, -34, 22, 8), '#f6a54a', 0); }), x + Math.cos(a1) * r * .62, y + Math.sin(a1) * r * .62, a1 + Math.PI / 2, r / 118);
   },
-  chop(ctx, x, y, o, r, a) { const s = G('chop1', 26, () => { chopstick(100); }); ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(255,236,190,.5)'; ctx.beginPath(); ctx.moveTo(-16, -3.4); ctx.lineTo(-58, 0); ctx.lineTo(-16, 3.4); ctx.fill(); ctx.scale(.52, .62); ctx.drawImage(s.c, -62, -62, 124, 124); ctx.restore(); },
+  chop(ctx, x, y, o, r, a) { const s = G('chop1', 26, () => { chopstick(100); }); ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(255,236,190,.5)'; ctx.beginPath(); ctx.moveTo(-16, -3.4); ctx.lineTo(-58, 0); ctx.lineTo(-16, 3.4); ctx.fill(); ctx.scale(.52, .62); stamp(ctx, s, -62, -62, 124, 124); ctx.restore(); },
   lid(ctx, x, y, o, r) { blit(ctx, G('lid', 18, lid), x, y, (o.t || 0) * 9, r / 40); },
   chili(ctx, x, y, o, r, a, k) { ctx.globalAlpha *= (k > .5 ? (1 - k) * 2 : 1) * .88; blit(ctx, PUFF(((x * 7 + y * 3) | 0) & 1), x, y, a + k * 1.4, r / 40 * (.5 + eo(k) * .75)); },
   pot(ctx, x, y, o) { blit(ctx, G('pot', 16, () => { potB(); }), x, y, (o.t || 0) * 11, .42); },
@@ -165,8 +165,8 @@ const SH = {
   },
   rice(ctx, x, y, o, r) { blit(ctx, G('rice', 14, riceball), x, y, (o.t || 0) * 13, r / 36); },
   bell(ctx, x, y, o, r, a, k) { const e = eo(k), p = ctx.globalAlpha; ctx.fillStyle = 'rgba(255,214,110,.16)'; ctx.globalAlpha = p * (1 - k); ctx.beginPath(); ctx.arc(x, y, r * e, 0, TAU); ctx.fill(); ring(ctx, x, y, r * e, 11 * (1 - k) + 2, '#ffc13c', p * (1 - k * .8)); ring(ctx, x, y, r * e, 4 * (1 - k) + 1, '#fffbe0', p * (1 - k * .7)); ring(ctx, x, y, r * e * .72, 5 * (1 - k) + .6, '#ffe08a', p * (1 - k) * .8); },
-  d_fire(ctx, x, y, o, r, a, k) { const t = o.t || 0, f = (t * 14 + x) | 0, z = r / 15 * (k > .8 ? (1 - k) * 4 + .2 : 1); ctx.globalAlpha *= .5; ctx.fillStyle = '#ff8a3c'; ctx.beginPath(); ctx.arc(x, y, r * .8, 0, TAU); ctx.fill(); ctx.globalAlpha *= 2; const s = flameSprite(f & 3); ctx.drawImage(s.c, x - 15 * z, y - 23 * z, 30 * z, 36 * z); },
-  d_bibim(ctx, x, y, o, r, a) { const s = G('bib', 26, () => { chopstick(100, '#e0683a'); }), t = o.t || 0; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineCap = 'round'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(4, 0); ctx.quadraticCurveTo(-20, d * 12, -44, d * 5 + Math.sin(t * 30) * 5); ctx.strokeStyle = '#8a1f28'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#ff8a4a'; ctx.lineWidth = 3; ctx.stroke(); } ctx.scale(.54, .7); ctx.drawImage(s.c, -62, -62, 124, 124); ctx.restore(); },
+  d_fire(ctx, x, y, o, r, a, k) { const t = o.t || 0, f = (t * 14 + x) | 0, z = r / 15 * (k > .8 ? (1 - k) * 4 + .2 : 1); ctx.globalAlpha *= .5; ctx.fillStyle = '#ff8a3c'; ctx.beginPath(); ctx.arc(x, y, r * .8, 0, TAU); ctx.fill(); ctx.globalAlpha *= 2; const s = flameSprite(f & 3); stamp(ctx, s, x - 15 * z, y - 23 * z, 30 * z, 36 * z); },
+  d_bibim(ctx, x, y, o, r, a) { const s = G('bib', 26, () => { chopstick(100, '#e0683a'); }), t = o.t || 0; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineCap = 'round'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(4, 0); ctx.quadraticCurveTo(-20, d * 12, -44, d * 5 + Math.sin(t * 30) * 5); ctx.strokeStyle = '#8a1f28'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#ff8a4a'; ctx.lineWidth = 3; ctx.stroke(); } ctx.scale(.54, .7); stamp(ctx, s, -62, -62, 124, 124); ctx.restore(); },
   d_gong(ctx, x, y, o, r) { ctx.fillStyle = 'rgba(255,206,90,.25)'; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.fill(); blit(ctx, G('gong', 24, gong), x, y, Math.sin((o.t || 0) * 20) * .3, r / 40); },
   d_yuk(ctx, x, y, o, r, a, k) { ctx.globalAlpha *= k < .08 ? k / .08 : k > .8 ? (1 - k) * 5 : 1; const g = k < .1 ? eo(k * 10) : 1; blit(ctx, YUK(((o.t || 0) * 7 | 0) & 3), x, y, 0, r / 54 * g, r / 54 * g * .82); },
   d_gimbap(ctx, x, y, o, r, a) { const roll = (o.t || 0) * 8 * (Math.cos(a) < 0 ? -1 : 1); ctx.fillStyle = 'rgba(38,16,52,.3)'; ctx.beginPath(); ctx.ellipse(x, y + r * .9, r * .95, r * .26, 0, 0, TAU); ctx.fill(); for (let i = 1; i < 3; i++) { ctx.globalAlpha *= .4; blit(ctx, G('gim', 44, () => gimbapFace(42)), x - Math.cos(a) * i * r * .4, y - Math.sin(a) * i * r * .4, roll - i * .4, r / 42); ctx.globalAlpha /= .4; } blit(ctx, G('gim', 44, () => gimbapFace(42)), x, y, roll, r / 42); },
@@ -204,5 +204,5 @@ export function drawPickup(ctx, kind, x, y, t = 0) {
   const p = PK[kind] || PK.item, s = G('pk' + kind, p[0], p[1], { rim: [Math.min(9, 60 / p[0]), kind === 'xp' ? '#d8fff4' : '#ffd766'], lw: Math.min(7, 50 / p[0]) }), k = p[0] / 40;
   const b = Math.sin(t * 4) * 2;
   const fs = ctx.fillStyle; ctx.fillStyle = 'rgba(38,16,52,.3)'; ctx.beginPath(); ctx.ellipse(x, y + p[0] * .9, p[0] * .8, p[0] * .3, 0, 0, TAU); ctx.fill(); ctx.fillStyle = fs;
-  ctx.drawImage(s.c, x - 62 * k, y - 62 * k - 2 - b, 124 * k, 124 * k);
+  stamp(ctx, s, x - 62 * k, y - 62 * k - 2 - b, 124 * k, 124 * k);
 }

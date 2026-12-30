@@ -19,7 +19,7 @@ addEventListener('resize', () => view.resize()); addEventListener('contextmenu',
 // ── 한 판 돌리기
 let runEnd = null, hidden = false, last = performance.now(), acc = 0, slow = 0, lastPick = 0;
 function frame(now) {
-  requestAnimationFrame(frame); let dt = Math.min(0.1, (now - last) / 1000); last = now; if (hidden) return; const sim = G.sim; if (G.scene2d) { G.scene2d(dt); return; } if (!sim) return;
+  requestAnimationFrame(frame); let dt = Math.min(0.1, (now - last) / 1000); last = now; if (hidden) return; const sim = G.sim; if (warming && (G.scene2d || G.paused)) warming = !Art.warmStep(5); if (G.scene2d) { G.scene2d(dt); return; } if (!sim) return;
   input.enable(!G.paused && !!runEnd); const I = input.poll();
   if (!G.paused && runEnd) {
     acc += dt * G.speed * (slow > 0 ? 0.35 : 1); slow -= dt; sim.input.mx = I.mx; sim.input.my = I.my; if (I.dash) sim.input.dash = true; if (I.ok) G.onOk?.(); let n = 0;
@@ -28,7 +28,7 @@ function frame(now) {
   view.update(dt, G.paused); view.draw(); hudTick(sim, dt);
   if (!S.lite && !view.lowres) { fps = fps * 0.98 + dt * 0.02; if (fps > 1 / 34 && ++bad > 240) { view.lowres = 0.7; view.resize(); } else if (fps <= 1 / 34) bad = 0; }   // 느린 기기는 해상도를 낮춘다
 }
-let fps = 1 / 60, bad = 0;
+let fps = 1 / 60, bad = 0, warming = true; Art.warm({ people: ['dodam', ...EVERYONE], enemies: ['crumb', 'runner', 'lump', 'spitter', 'wisp', 'moth', 'shell', 'golem', 'gnaw'] });   // 표지와 대화 동안 그림을 미리 구워 전투 중 끊김을 막는다
 const guard = t => { if (t !== token) throw new Quit(); };
 async function runSim(sim) { const t = token; G.sim = sim; view.attach(sim); buildHud(sim); acc = 0; last = performance.now(); const o = await new Promise(r => { runEnd = r; }); guard(t); return o; }
 const endRun = v => { const f = runEnd; runEnd = null; f?.(v); };
@@ -43,7 +43,7 @@ function onEvent(e, sim) {
     case 'hit': if (!e.dot) audio.play(e.crit ? 'crit' : 'hit', { vol: 0.6, pan }); break;
     case 'kill': audio.play(e.elite ? 'bigkill' : 'kill', { pan }); if (e.elite) { buzz('medium'); slow = Math.max(slow, 0.18); } break;
     case 'phurt': audio.play('hurt'); buzz('medium'); break; case 'dash': audio.play('dash'); break; case 'pick': audio.play('pick'); break; case 'heal': case 'wind': audio.play('heal'); if (e.type === 'wind') UI.toast('하린이 붙잡아 일으켰다'); break;
-    case 'level': audio.play('level'); during(async () => { if (p.run.pending > 0) { p.run.pending--; await UI.levelUp(p, sim.rng, SLOTS); sim.refresh(); weapons(sim); } }); break;
+    case 'level': audio.play('level'); during(async () => { if (p.run.pending > 0) { await UI.levelUp(p, sim.rng, SLOTS); sim.refresh(); weapons(sim); } }); break;
     case 'grab': audio.play('grab'); buzz('light'); if (sim.mode === 'dusk' && e.first && e.id !== 'seul') cut('rescue_start:' + e.id); break;
     case 'bump': case 'trip': audio.play('trip'); buzz('medium'); break; case 'lost': audio.play('die', { vol: 0.4 }); UI.toast(`${NAMES[e.id]}, 놓쳤다`); break;
     case 'safe': if (e.first) { (G.newly ||= []).push(e.id); audio.play('rescue'); buzz('heavy'); save(); if (e.id !== 'seul') { UI.toast(`${NAMES[e.id]} 자리가 찼다 · ${SUPPORT[e.id].name}`, 3200); cut('rescue_done:' + e.id); } } else { audio.play('safe', { vol: 0.7 }); cut('first_run_to_shelter'); } audio.music(P.savedCount(p) >= 4 && sim.phase === 'raid' ? 'dusk2' : sim.phase === 'maw' ? 'maw' : duskSong()); break;
@@ -88,7 +88,7 @@ import { xpNeed as xpNeed_ } from './data/balance.js';
 
 // ── 멈춤, 뒤로가기, 수명 주기
 let pausing = false;
-async function pauseGame() { if (pausing || !G.sim || UI.root.children.length) return; pausing = true; G.paused++; audio.play('page'); const t = token; const m = G.sim.mode; const r = await UI.pause(S, saveSettings, { run: m === 'stroll' ? null : G.p.run, quitText: m === 'dusk' ? '구한 사람은 기억되고, 이 저녁은 처음부터 다시 시작해요.' : '여기까지 저장해 둘게요.' }); pausing = false; if (t !== token) return; G.paused = Math.max(0, G.paused - 1); if (r === 'quit') { save(); title(); } }
+async function pauseGame() { if (pausing || !G.sim || !runEnd || UI.root.children.length) return; pausing = true; G.paused++; audio.play('page'); const t = token; const m = G.sim.mode; const r = await UI.pause(S, saveSettings, { run: m === 'stroll' ? null : G.p.run, quitText: m === 'dusk' ? '이번에 구한 사람이 있으면 이 저녁은 여기서 끝나고, 없으면 처음부터 다시 시작해요.' : '여기까지 저장해 둘게요.' }); pausing = false; if (t !== token) return; G.paused = Math.max(0, G.paused - 1); if (r === 'quit') { save(); title(); } }
 function back() { const h = UI.backs.at(-1); if (h) { h(); return true; } if (G.sim && runEnd) { pauseGame(); return true; } return !!G.sim; }
 window.__onHostBack = back; addEventListener('keydown', e => { if (e.code === 'Escape' || (e.code === 'KeyP' && G.sim)) back(); });
 const sleep = () => { if (hidden) return; hidden = true; input.reset(); audio.suspend(); save(); if (G.sim && runEnd && !G.paused) pauseGame(); }, wake = () => { hidden = false; last = performance.now(); audio.resume(); };
@@ -112,7 +112,7 @@ async function stroll() {
   const p = G.p; if (!F.invitesLeft(p).length) return dusk(true); const s = new Sim(p, 'stroll'); s.canInvite = id => F.canInvite(p, id); audio.music('afternoon'); audio.intensity(0.4); UI.fade(false);
   G.canTalk = id => F.canInvite(p, id); let busy = false; const say = id => { if (busy || !F.canInvite(p, id)) return; busy = true; audio.play('tap'); during(async () => { await scene('deliver:' + id); p.invited[id] = true; audio.play('ready'); buzz('light'); save(); busy = false; if (!F.invitesLeft(p).length) endRun('all'); else if (F.canInvite(p, 'seul')) UI.toast('이제 종탑의 윤슬만 남았다', 3000); }); }; G.onOk = () => s.near && say(s.near);
   G.watch = setInterval(() => { const n = s.near; if (G.sim !== s) return clearInterval(G.watch); if (n && !G.paused && Math.hypot(s.people[n].x - s.player.x, s.people[n].y - s.player.y) < 50) { if (F.canInvite(p, n)) say(n); else if (n === 'seul' && !p.invited.seul && !view.bubbles.seul) view.bubble('seul', '나는 맨 마지막에!'); } }, 200);
-  await runSim(s); clearInterval(G.watch); G.canTalk = G.onOk = null; await UI.fade(true); await dusk(true);
+  await runSim(s); clearInterval(G.watch); G.canTalk = G.onOk = null; hud.replaceChildren(); HU = {}; const t = token; await UI.fade(true); guard(t); await dusk(true);
 }
 async function day(fromNight) {
   const p = G.p, s = new Sim(p, 'stroll'); s.people.seul.x = 1262; s.people.seul.y = 2452; s.people.seul.dir = -1; const s2 = pickScene(SCENES, p, 'day'); const who = s2?.lines.flatMap(l => Array.isArray(l) ? [l[0]] : []).find(x => x !== 'dodam' && x !== 'narr' && x !== 'seul'); if (who && s.people[who]) { s.people[who].x = 1136; s.people[who].y = 2456; s.people[who].dir = 1; if (!s2.lines.some(l => l[0] === 'seul')) s.people.seul.y = 285; } for (const id of EVERYONE) p.invited[id] = true; still(s); audio.music('afternoon'); audio.intensity(0.2); await UI.fade(false);
@@ -129,7 +129,7 @@ async function dusk(first) {
 // 식탁이 보이는 배경
 function tableView(seated, o = {}) { const c = view.ctx; let t = 0; G.tv = { seated, just: null, food: 0, ...o }; G.scene2d = dt => { t += dt; c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); Art.drawSky(c, view.W, view.H, { t, mood: G.tv.mood || 'night', crack: 0 }); const w = Math.min(view.W * 0.98, view.H * 1.5, 1000), h = Math.min(view.H * 0.5, w * 0.62); Art.drawTable(c, view.W / 2 - w / 2, view.H * (G.tv.y ?? 0.16), w, h, { t, ...G.tv }); }; }
 async function result() {
-  const p = G.p, r = G.last || p.hist.at(-1) || { saved: [], kills: 0, rice: 0, tower: 0 }, prev = p.hist.at(-2); hud.replaceChildren(); const old = EVERYONE.filter(i => p.rescued[i] && i !== 'seul'), fresh = G.last ? (G.newly || []).filter(i => i !== 'seul') : [], set = new Set(old.filter(i => !fresh.includes(i))); tableView(set); await UI.fade(false);
+  const p = G.p, r = G.last || p.hist.at(-1) || { saved: [], kills: 0, rice: 0, tower: 0 }, prev = p.hist.at(-2); hud.replaceChildren(); const old = EVERYONE.filter(i => p.rescued[i] && i !== 'seul'), fresh = G.last ? (G.newly || []).filter(i => i !== 'seul') : [], set = new Set(old.filter(i => !fresh.includes(i))); tableView(set); await UI.fade(false); if (p.flags.cut) { delete p.flags.cut; audio.music('sad'); if (!await scene('death1')) await scene('death'); save(); }
   const t = token; for (const id of fresh) { await UI.wait(450); guard(t); G.tv.seated.add(id); G.tv.just = id; audio.play('safe'); await UI.wait(500); guard(t); }
   const b = el('div', 'over'), n = 8 - old.length; b.append(el('h2', '', n === 1 ? '빈 의자 하나' : `빈 의자 ${['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟'][n]}`)); const q = el('div', 'stats'), stat = (ic, v, more) => { const d = el('div', 'stat'); d.append(icon(ic, 28), el('span', '', v), more ? el('em', '', more) : ''); q.append(d); }; const up = (a, z) => prev && z !== undefined && a > z ? `+${a - z}` : ''; stat('bell', `종탑 ${r.tower}초`, up(r.tower, prev?.tower)); stat('ladle', `물리침 ${short(r.kills)}`, up(r.kills, prev?.kills)); stat('chair', `자리 ${old.length} / 8`, fresh.length ? `+${fresh.length}` : ''); b.append(q); G.last = null; G.newly = null;
   await new Promise(z => { b.append(btn('눈을 뜬다', 'hot', z)); UI.root.append(b); UI.backs.push(() => { }); }); guard(t); UI.clear(); audio.play('tap'); await UI.fade(true); F.toNight(p); save(); G.scene2d = null;
@@ -142,22 +142,22 @@ async function night() {
     audio.play('tap'); if (!p.met[id]) { p.met[id] = true; await scene('meet:' + id); } const a = P.askState(p, id); if (a === 'new' && P.askOpen(p, id)) { await scene('ask:' + id); P.acceptAsk(p, id); s.setupAsks(); UI.toast(`부탁: ${ASKS[id].label}`); } else if (a === 'ready') { await scene('done:' + id); const r = P.finishAsk(p, id); audio.play('rescue'); UI.toast(`별쌀 +${r} · 여울목의 ${NAMES[id.slice(2)]}, 이제 더 오래 버틴다`, 3600); upd(); } else await scene('chat:' + id); save();
     const r = await UI.stall(p, id, upd, () => UI.treePanel(p, upd)); upd(); if (r === 'leave') s.end('leave');
   }); G.canTalk = () => true; G.onOk = () => { if (s.near && !G.paused) talk(s.near); };
-  const at = setInterval(() => { if (G.sim !== s) clearInterval(at); else if (!G.paused) save(); }, 12000); const o = await runSim(s); clearInterval(at); await chain; G.canTalk = G.onOk = null; hud.replaceChildren(); HU = {}; await UI.wait(600); F.endNight(p, s); save(); audio.play('dawn'); audio.music(null); await scene('dawn'); await UI.fade(true, 700);
+  const at = setInterval(() => { if (G.sim !== s) clearInterval(at); else if (!G.paused) save(); }, 12000); for (let i = p.run.pending; i > 0; i--) during(async () => { if (p.run.pending > 0) { await UI.levelUp(p, s.rng, SLOTS); upd(); } }); const o = await runSim(s); clearInterval(at); await chain; G.canTalk = G.onOk = null; hud.replaceChildren(); HU = {}; await UI.wait(600); F.endNight(p, s); save(); audio.play('dawn'); audio.music(null); await scene('dawn'); await UI.fade(true, 700);
 }
 async function ending() {
-  const p = G.p; hud.replaceChildren(); const t = token; tableView(new Set(EVERYONE), { food: 0.4, mood: 'dusk', y: 0.1 }); audio.music(null); await UI.fade(false, 1200);
+  const p = G.p; hud.replaceChildren(); const t = token; tableView(new Set(EVERYONE), { food: 0.4, mood: 'dusk', y: 0.1 }); audio.music(null); await UI.fade(false, 1200); guard(t);
   if (!p.seen.ending) { await scene('ending_menu'); await scene('ending', { line: x => { G.tv.food = Math.min(1, G.tv.food + 0.05); if (x.includes('지직')) audio.music('dinner', { fade: 0.2 }); } }); } else audio.music('dinner'); G.tv.food = 1; save();
   for (const id of EVERYONE) { const s = pickScene(SCENES, p, 'epilogue:' + id); if (!s) continue; p.seen[s.id] = true; await card(s.lines.map(l => (l[0] === 'narr' ? '' : `<b>${NAMES[l[0]]}</b> `) + l[2]).join('<br>'), id, t); }
-  const m = Math.round(p.time / 60); await card(`${p.loop}번째 저녁에 아홉 명이 모였다.<br><small>싸운 시간 ${m}분 · 물리친 허기 ${short(p.kills)}</small>`, null, t); await card('오늘 저녁은 아홉 명', null, t, true); save(); await UI.fade(true, 900); G.scene2d = null;
+  const m = Math.round(p.time / 60); await card(`${p.loop}번째 저녁에 아홉 명이 모였다.<br><small>싸운 시간 ${m}분 · 물리친 허기 ${short(p.kills)}</small>`, null, t); await card('오늘 저녁은 아홉 명', null, t, true); p.flags.credits = true; save(); await UI.fade(true, 900); G.scene2d = null;
 }
 function card(html, id, t, last) { return new Promise((r, j) => { const c = el('div', 'credit'); if (id) { const f = UI.face(id, 72, 'smile'); f.style.cssText += ';margin:0 auto 8px;border-radius:50%;border:3px solid #fbeed2'; c.append(f); } c.append(el('div', '', html)); if (last) c.style.fontSize = '34px'; const w = el('div'); w.style.cssText = 'position:absolute;inset:0'; w.append(c); UI.root.append(w); let d = false; const go = () => { if (d) return; d = true; w.remove(); t === token ? r() : j(new Quit()); }; setTimeout(() => { w.onclick = go; }, 400); setTimeout(go, last ? 6000 : 5200); }); }
 
 // ── 표지
 async function title() {
   token++; runEnd = null; G.sim = null; G.paused = 0; pausing = false; G.canTalk = G.onOk = null; UI.clear(); hud.replaceChildren(); HU = {}; UI.fade(false); audio.music('title'); audio.intensity(0.3); const p = store.load(), warn = store.warn; store.warn = null; const seat = new Set(EVERYONE.filter(i => p?.rescued[i] && (i !== 'seul' || p.cleared)));
-  tableView(seat, { mood: 'dusk', y: 0.36, food: p?.cleared ? 1 : 0.15 }); const b = el('div', 'title'), h = el('div', '', '<h1>오늘 저녁은<br>아홉 명</h1><p>저녁 종은 다 모일 때까지 친다</p>'), m = el('div', 'menu'); b.append(h, m); UI.root.append(b); const start = async f => { unlock(); audio.play('door'); await UI.fade(true); UI.clear(); G.scene2d = null; f(); main(); };
-  if (p) m.append(btn(p.phase === 'ended' ? '그 저녁으로 한 번 더' : '이어하기', 'hot', () => start(() => { G.p = F.resume(p); if (G.p.phase === 'ended') { if (!G.p.seen.ending) return; F.again(G.p); G.last = null; } })));
-  m.append(btn('처음부터', p ? '' : 'hot', async () => { if (p && !await UI.modal('처음부터 시작할까요?', '지금 기록은 따로 한 벌 남겨 두고 새로 시작해요.', [{ t: '그만두기', v: 0 }, { t: '새로 시작', v: 1, cls: 'hot' }])) return; if (p) try { io.save('prev', io.load('slot_a') || ''); io.save('prev_b', io.load('slot_b') || ''); } catch { } start(() => { G.p = P.newProfile(1 + Math.floor(Math.random() * 1e9)); }); }));
+  tableView(seat, { mood: 'dusk', y: 0.36, food: p?.cleared ? 1 : 0.15 }); const b = el('div', 'title'), h = el('div', '', '<h1>오늘 저녁은<br>아홉 명</h1><p>저녁 종은 다 모일 때까지 친다</p>'), m = el('div', 'menu'); b.append(h, m); UI.root.append(b); let going = false; const start = async f => { if (going) return; going = true; b.style.pointerEvents = 'none'; unlock(); audio.play('door'); await UI.fade(true); UI.clear(); G.scene2d = null; f(); main(); };
+  if (p) m.append(btn(p.phase === 'ended' && p.flags.credits ? '그 저녁으로 한 번 더' : '이어하기', 'hot', () => start(() => { G.p = F.resume(p); G.last = G.newly = null; if (G.p.phase === 'ended' && G.p.flags.credits) F.again(G.p); })));
+  m.append(btn('처음부터', p ? '' : 'hot', async () => { if (p && !await UI.modal('처음부터 시작할까요?', '지금 기록은 따로 한 벌 남겨 두고 새로 시작해요.', [{ t: '그만두기', v: 0 }, { t: '새로 시작', v: 1, cls: 'hot' }])) return; if (p) try { io.save('prev', io.load('slot_a') || ''); io.save('prev_b', io.load('slot_b') || ''); } catch { } start(() => { G.last = G.newly = null; G.p = P.newProfile(1 + Math.floor(Math.random() * 1e9)); }); }));
   m.append(btn('설정', '', () => UI.settings(S, saveSettings))); if (warn) UI.toast(warn === 'recovered' ? '마지막 저장이 깨져서 바로 앞 저장으로 되살렸어요' : '저장이 깨져 읽지 못했어요. 원본은 지우지 않고 남겨 뒀어요', 5000);
 }
 G.title = title; saveSettings(); requestAnimationFrame(frame); title(); import('../debug/debug.js').then(m => m.install(G, { Sim, F, P, UI, SCENES })).catch(() => { });

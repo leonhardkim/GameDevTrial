@@ -37,7 +37,7 @@ export const DUSK = {
   hp: 1.5, hpPerMin: 1.3, dmg: 1.3, dmgPerMin: 0.4, north: 2.2,
   fallenRate: 1.7, fallenHp: 1.5,          // 종탑이 무너진 뒤
   gnawEvery: 38, gnawAfterFall: 20,        // 정예 추격자
-  towerBase: 26, towerPerFriend: 38,       // 종탑이 버티는 시간
+  towerBase: 26, towerPerFriend: 38, towerHelped: 24,       // 종탑이 버티는 시간
   starve: 45, starveRate: 0.035,           // 종탑이 무너지고 45초 뒤부터 적 피해가 초당 늘어난다. 끝없는 버티기 방지
 };
 // 각자를 둘러싸고 졸고 있는 무리. 늘 같은 자리, 같은 수, 같은 세기.

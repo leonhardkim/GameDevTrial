@@ -20,7 +20,9 @@ export function sanitize(o) {
   for (const k in o.seen || {}) if (o.seen[k] === true) p.seen[k] = true;
   for (const k in o.flags || {}) if (['string', 'number', 'boolean'].includes(typeof o.flags[k])) p.flags[k] = o.flags[k];
   p.cleared = o.cleared === true; p.hist = Array.isArray(o.hist) ? o.hist.slice(-60) : [];
-  p.run = cleanRun(o.run); p.runStart = o.runStart ? cleanRun(o.runStart) : null; return p;
+  p.run = cleanRun(o.run); p.runStart = o.runStart ? cleanRun(o.runStart) : null;
+  if (o.duskStart) p.duskStart = { saved: Math.floor(num(o.duskStart.saved, 0, 8)), rice: Math.floor(num(o.duskStart.rice, 0, 1e12)), riceTotal: num(o.duskStart.riceTotal, 0, 1e12) };
+  return p;
 }
 function cleanRun(o) {
   const r = newRun(), q = o || {}; const ws = (Array.isArray(q.weapons) ? q.weapons : []).filter((w, i, a) => (WEAPONS[w?.id] || DISHES[w?.id]) && a.findIndex(z => z?.id === w.id) === i).slice(0, SLOTS).map(w => ({ id: w.id, lv: Math.floor(num(w.lv, 1, maxLv(w.id), 1)) }));

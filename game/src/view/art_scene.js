@@ -1,5 +1,5 @@
 // 하늘(타이틀 배경)과 저녁 식탁.
-import { c, L, setL, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, hash, mk, withPen, DPR } from './art_util.js';
+import { c, L, setL, O, F, S, E, R, P2, poly, line, limbs, clip, dk, lt, mix, rgba, OUT, TAU, Cache, bake, put, clamp, hash, DPR } from './art_util.js';
 import { drawPortrait } from './art_people.js';
 import { drawIcon } from './art_fx.js';
 import { drawGlow } from './art_props.js';
@@ -44,20 +44,23 @@ export function drawSky(ctx, w, h, o = {}) {
   if (m === 'night') { ctx.fillStyle = '#fffbe6'; for (let i = 0; i < 14; i++) { const a = Math.sin(t * 1.4 + i * 2.1); if (a > .2) { const x = hash(i, 31) * w, y = hash(i, 32) * h * .42, r = 1.4 + a * 2.4; ctx.globalAlpha = pa * a; ctx.beginPath(); ctx.moveTo(x, y - r * 2); ctx.lineTo(x + r * .4, y - r * .4); ctx.lineTo(x + r * 2, y); ctx.lineTo(x + r * .4, y + r * .4); ctx.lineTo(x, y + r * 2); ctx.lineTo(x - r * .4, y + r * .4); ctx.lineTo(x - r * 2, y); ctx.lineTo(x - r * .4, y - r * .4); ctx.fill(); } } ctx.globalAlpha = pa; }
   const cl = big.get('cloud' + m, () => bake({ w: 190, h: 60, ox: 95, oy: 36, res: 2, draw: () => cloudArt(SKY[m].cloud) }));
   for (let i = 0; i < 5; i++) { const z = u / 420 * (.6 + hash(i, 41) * .8), sp = 4 + hash(i, 42) * 7, x = ((hash(i, 43) * (w + 260) + t * sp) % (w + 260)) - 130, y = h * (.07 + i * .085); ctx.globalAlpha = pa * (.55 + hash(i, 44) * .35); put(ctx, cl, x, y, z); } ctx.globalAlpha = pa;
-  if (k > .01) rift(ctx, w * .5, h * .2, Math.min(w * .44, u * .62) * (.25 + k * .75), u * .2 * k, k, t);
+  if (k > .01) { // 벌어지는 정도를 12단계로 구워 둔다
+    const n = Math.max(1, Math.round(k * 12)), q = n / 12, a = Math.min(w * .44, u * .62) * (.25 + q * .75), b = u * .2 * q, rw = a * 2.7, rh = b * 4.4 + 60, r = big.get('rift' + n + '/' + W + 'x' + H, () => bake({ w: rw, h: rh, ox: rw / 2, oy: rh * .56, res: Math.min(res, 1.6), lw: 3, draw: () => rift(a, b, q, 1.4) })), br = 1 + Math.sin(t * 1.3) * .022;
+    put(ctx, r, w * .5, h * .2 + Math.sin(t * .9) * 2, br * (k / q * .15 + .85), 2 - br);
+  }
   if (m === 'noon' || m === 'dusk') { ctx.save(); ctx.strokeStyle = m === 'noon' ? '#4a6a7a' : '#4b2a58'; ctx.lineWidth = 2; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { const x = (w * (.2 + i * .13) + t * 9) % (w + 60) - 20, y = h * (.42 + i * .035) + Math.sin(t + i) * 5, f = 3 + Math.sin(t * 5 + i * 2) * 3; ctx.beginPath(); ctx.moveTo(x - 9, y - f); ctx.quadraticCurveTo(x - 3, y - 4, x, y); ctx.quadraticCurveTo(x + 3, y - 4, x + 9, y - f); ctx.stroke(); } ctx.restore(); }
   ctx.fillStyle = fs;
 }
 // 하늘의 입: 종이가 찢어진 틈
-function rift(ctx, x, y, a, b, k, t) {
-  withPen(ctx, 3, () => {
-    c.translate(x, y); const N = 30, mk1 = (e, j, s) => { const p = []; for (let i = 0; i < N; i++) { const q = i / N * TAU, cx = Math.cos(q), sy = Math.sin(q), z = (hash(i, s) - .5) * j; p.push(cx * (a + e) + z, sy * (b + e * .8) * Math.pow(1 - Math.abs(cx) * .5, .6) + (hash(i, s + 1) - .5) * j * .8 + Math.sin(t * 1.3 + q * 3) * 1.6); } return poly(p); };
+function rift(a, b, k, t) {
+  {
+    const N = 30, mk1 = (e, j, s) => { const p = []; for (let i = 0; i < N; i++) { const q = i / N * TAU, cx = Math.cos(q), sy = Math.sin(q), z = (hash(i, s) - .5) * j; p.push(cx * (a + e) + z, sy * (b + e * .8) * Math.pow(1 - Math.abs(cx) * .5, .6) + (hash(i, s + 1) - .5) * j * .8 + Math.sin(t * 1.3 + q * 3) * 1.6); } return poly(p); };
     F(mk1(17, 13, 3), 'rgba(40,8,50,.35)'); O(mk1(11, 11, 3), '#fff0d2', 0, { lw: 2.4 }); const inn = mk1(0, 9, 5); O(inn, '#8a1f48', 0, { lw: 2.6 });
     c.save(); c.clip(inn); F(E(0, b * .08, a * .9, b * .86), '#4c1038'); F(E(0, b * .14, a * .7, b * .64), '#24082a'); F(E(0, b * .2, a * .46, b * .42), '#0c0314');
     const n = 15; for (let i = 0; i < n; i++) { const q = (i + .5) / n * 2 - 1, X = q * a * .94, e = b * Math.pow(Math.max(0, 1 - q * q), .5) * Math.pow(1 - Math.abs(q) * .5, .6), w = a / n * .86, hh = b * (.34 + hash(i, 7) * .26) * k; for (const s of [-1, 1]) { const T = poly([X - w, s * (e + 9), X + w, s * (e + 9), X + (hash(i, 9) - .5) * w, s * (e - hh)]); F(T, s < 0 ? '#fff3dc' : '#ecd0b8'); S(T, OUT, 1.8); } }
     c.restore(); S(inn, OUT, 2.6);
     if (k > .45) { const z = (k - .45) / .55; for (const [ex, ey, r] of [[-.72, -1.05, .2], [.66, -1.12, .24], [-.98, .1, .13], [1, .16, .15], [-.3, -1.38, .12], [.24, -1.42, .1]]) { const q = r * b * z * 1.5, X = ex * a, Y = ey * b * .82; F(E(X, Y, q * 1.22), OUT); F(E(X, Y, q), '#fff8ea'); S(E(X, Y, q * .7), '#8fb4e0', q * .13); F(E(X - Math.sign(ex) * q * .2 + Math.sin(t * .8) * q * .18, Y + q * .3, q * .3), OUT); } }
-  });
+  }
 }
 
 // ─────────────────────────── 식탁 ───────────────────────────
@@ -72,8 +75,8 @@ function chairArt(empty) {
   O('M-29,-92 C-20,-104 20,-104 29,-92 L29,-78 C18,-86 -18,-86 -29,-78Z', w, 4, o); O(R(-23, -66, 46, 9, 3), w, 2.4, o); O(R(-23, -46, 46, 9, 3), w, 2.4, o); O(R(-31, -20, 62, 13, 5), empty ? '#a896bc' : '#e8593c', 3, o);
 }
 function seats(VW) {
-  const P = [], gap = Math.min(118, (VW - 176) / 4), mid = VW / 2; BACK.forEach((id, i) => P.push({ id, x: mid + (i - 2) * gap, y: 203, k: 1, back: true, bx: mid + (i - 2) * gap, by: 214 }));
-  const e = Math.max(41, Math.min(VW * .1, mid - gap * 2 - 88)); for (const [id, i] of ENDS) { const r = i > 1, low = i % 2; P.push({ id, x: r ? VW - e + (low ? -4 : 6) : e + (low ? 4 : -6), y: low ? 292 : 226, k: low ? 1.1 : 1.03, flip: r, low, bx: r ? VW - e - (low ? 62 : 58) : e + (low ? 62 : 58), by: low ? 247 : 222 }); } return P;
+  const P = [], gap = Math.min(118, (VW - 200) / 4), mid = VW / 2; BACK.forEach((id, i) => P.push({ id, x: mid + (i - 2) * gap, y: 203, k: 1, back: true, bx: mid + (i - 2) * gap, by: 214 }));
+  const e = Math.max(51, Math.min(VW * .1, mid - gap * 2 - 88)); for (const [id, i] of ENDS) { const r = i > 1, low = i % 2; P.push({ id, x: r ? VW - e + (low ? -4 : 6) : e + (low ? 4 : -6), y: low ? 292 : 226, k: low ? 1.1 : 1.03, flip: r, low, bx: r ? VW - e - (low ? 62 : 58) : e + (low ? 62 : 58), by: low ? 247 : 222 }); } return P;
 }
 function tableArt(VW) {
   const x0 = Math.max(40, Math.min(VW * .1, 100)) - 6, a = 26, y0 = 200, y1 = 258;

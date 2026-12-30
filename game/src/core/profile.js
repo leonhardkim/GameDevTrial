@@ -4,7 +4,7 @@ import { PLAYER, TREE, WARES, WARE_GROW, RESCUED_DISCOUNT, ASKS, FRIENDS, EVERYO
 export const VERSION = 1;
 export const newProfile = (seed = 1) => ({
   v: VERSION, seed, phase: 'intro',        // intro stroll day dusk result night ended : 이어하기 지점
-  falls: 0, nightT: 0, runStart: null,     // 쓰러진 횟수(대사의 runs), 밤에 지나간 시간, 해질녘 시작 때의 도구
+  falls: 0, nightT: 0, runStart: null, duskStart: null,     // 쓰러진 횟수(대사의 runs), 밤에 지나간 시간, 해질녘 시작 때의 도구
   loop: 0,                                 // 해질녘을 시작한 횟수
   rice: 0, riceTotal: 0, tree: {}, recipes: {}, rescued: {}, helped: {}, met: {}, asks: {},   // asks[id]=진행 수
   seen: {}, flags: {}, invited: {}, run: newRun(), hist: [], time: 0, kills: 0, cleared: false, bestTower: 0,
@@ -18,8 +18,10 @@ export function buyTree(p, id) {
   if (!TREE[id]) return false; const c = treeCost(p, id);
   if (!(p.rice >= c)) return false; p.rice -= c; p.tree[id] = treeLv(p, id) + 1; return true;
 }
-export function treeSpent(p) { let s = 0; for (const id in p.tree) for (let l = 0; l < p.tree[id]; l++) s += Math.round(TREE[id].cost * Math.pow(TREE[id].grow, l)); return s; }
-export function refundTree(p) { const s = treeSpent(p); p.rice += s; p.tree = {}; return s; }   // 되돌리기는 언제나 공짜: 막다른 선택이 없다
+// 밤에는 그 밤에 이미 받은 것(시작 단계, 다시 뽑기)을 되돌리지 못한다
+export const keptTonight = (p, id) => p.phase === 'night' && (id === 't_start' || id === 't_reroll');
+export function treeSpent(p) { let s = 0; for (const id in p.tree) if (!keptTonight(p, id)) for (let l = 0; l < p.tree[id]; l++) s += Math.round(TREE[id].cost * Math.pow(TREE[id].grow, l)); return s; }
+export function refundTree(p) { const s = treeSpent(p); p.rice += s; p.tree = Object.fromEntries(Object.entries(p.tree).filter(([id]) => keptTonight(p, id))); return s; }   // 되돌리기는 언제나 공짜: 막다른 선택이 없다
 
 const day = nid => nid.slice(2);
 export const wareCost = (p, nid) => {
