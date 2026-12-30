@@ -13,7 +13,7 @@ const bools = (o, ids) => Object.fromEntries(ids.filter(i => o?.[i] === true).ma
 export function sanitize(o) {
   const p = newProfile(num(o.seed, 1, 2 ** 32, 1)); if (num(o.v, 0, 99) > VERSION) throw new Error('newer');
   p.phase = ['intro', 'stroll', 'day', 'dusk', 'result', 'night', 'ended'].includes(o.phase) ? o.phase : 'day';
-  for (const k of ['loop', 'rice', 'riceTotal', 'time', 'kills', 'bestTower', 'falls', 'nightT']) p[k] = num(o[k], 0, 1e12); p.loop = Math.floor(p.loop); p.rice = Math.floor(p.rice);
+  for (const k of ['loop', 'rice', 'riceTotal', 'time', 'kills', 'bestTower', 'falls', 'nightT', 'grit']) p[k] = num(o[k], 0, 1e12); p.loop = Math.floor(p.loop); p.rice = Math.floor(p.rice);
   for (const id in TREE) { const l = Math.floor(num(o.tree?.[id], 0, TREE[id].max)); if (l) p.tree[id] = l; }
   p.recipes = bools(o.recipes, Object.keys(DISHES)); p.rescued = bools(o.rescued, EVERYONE); p.helped = bools(o.helped, EVERYONE); p.invited = bools(o.invited, EVERYONE); p.met = bools(o.met, Object.keys(ASKS));
   for (const id in ASKS) if (Number.isFinite(o.asks?.[id])) p.asks[id] = Math.floor(num(o.asks[id], 0, ASKS[id].n || 1));

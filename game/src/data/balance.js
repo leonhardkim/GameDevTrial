@@ -51,6 +51,7 @@ export const GUARDS = {
   sora:     { hp: 46,  dmg: 3.9, pack: { runner: 14, shell: 5, spitter: 5 } },
 };
 export const SAVED_BONUS = { dmg: 0.10, hp: 10 };   // 식탁에 의자가 하나 찰 때마다 영구히
+export const GRIT = { dmg: 0.12, hp: 10, max: 12 };      // 빈손으로 쓰러진 날마다 영구히. 어떤 빌드로도 막다른 회차가 없게 한다
 export const MAW = { summon: 5.5, ring: 3.4, slam: 4.6, pull: 13, slamDmg: 38, ringN: 16, start: { x: 1200, y: 1960 } };
 
 export const NIGHT = {

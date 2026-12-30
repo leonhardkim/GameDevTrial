@@ -1,5 +1,5 @@
 // 회차를 넘어 남는 상태와 그 변경 규칙. 화면도 시뮬레이터도 여기의 함수로만 바꾼다.
-import { PLAYER, TREE, WARES, WARE_GROW, RESCUED_DISCOUNT, ASKS, FRIENDS, EVERYONE, CARDS, SUPPORT, WEAPONS, DISHES, WMAX, DISH_MAX, HELPED, GRIP, RESCUE, SAVED_BONUS } from '../data/balance.js';
+import { PLAYER, TREE, WARES, WARE_GROW, RESCUED_DISCOUNT, ASKS, FRIENDS, EVERYONE, CARDS, SUPPORT, WEAPONS, DISHES, WMAX, DISH_MAX, HELPED, GRIP, RESCUE, SAVED_BONUS, GRIT } from '../data/balance.js';
 
 export const VERSION = 1;
 export const newProfile = (seed = 1) => ({
@@ -7,7 +7,7 @@ export const newProfile = (seed = 1) => ({
   falls: 0, nightT: 0, runStart: null, duskStart: null,     // 쓰러진 횟수(대사의 runs), 밤에 지나간 시간, 해질녘 시작 때의 도구
   loop: 0,                                 // 해질녘을 시작한 횟수
   rice: 0, riceTotal: 0, tree: {}, recipes: {}, rescued: {}, helped: {}, met: {}, asks: {},   // asks[id]=진행 수
-  seen: {}, flags: {}, invited: {}, run: newRun(), hist: [], time: 0, kills: 0, cleared: false, bestTower: 0,
+  seen: {}, flags: {}, invited: {}, run: newRun(), hist: [], time: 0, kills: 0, cleared: false, bestTower: 0, grit: 0,   // grit=새로 구하지 못하고 쓰러진 날 수
 });
 // 밤에 얻어 다음 해질녘까지 가는 것
 export function newRun() { return { weapons: [{ id: 'ladle', lv: 1 }], cards: {}, wares: {}, level: 1, xp: 0, pending: 0, rerolls: 0 }; }
@@ -46,9 +46,9 @@ export const maxLv = id => DISHES[id] ? DISH_MAX : WMAX;
 export function calcStats(p, where) {
   const T = id => treeLv(p, id) * TREE[id].v, K = id => (p.run.cards[id] || 0) * CARDS[id].v, W = id => p.run.wares[id]?.v || 0;
   const r = where === 'town' ? p.live || {} : {};   // 이번 해질녘에 식당에 도착해 있는 사람
-  const perm = (1 + T('t_atk') / 100) * (1 + savedCount(p) * SAVED_BONUS.dmg);
+  const perm = (1 + T('t_atk') / 100) * (1 + savedCount(p) * SAVED_BONUS.dmg) * (1 + gritOf(p) * GRIT.dmg);
   return {
-    hp: PLAYER.hp + savedCount(p) * SAVED_BONUS.hp + T('t_hp') + K('c_hp') + W('n_harin'),
+    hp: PLAYER.hp + gritOf(p) * GRIT.hp + savedCount(p) * SAVED_BONUS.hp + T('t_hp') + K('c_hp') + W('n_harin'),
     dmg: perm * (1 + K('c_dmg')), atkPerm: perm,
     haste: 1 + K('c_haste') + W('n_sora') / 100 + (r.sora ? SUPPORT.sora.haste : 0),
     area: 1 + K('c_area'),
@@ -63,6 +63,7 @@ export function calcStats(p, where) {
   };
 }
 export const waitOf = (p, id) => (RESCUE[id].wait || 0) * (p.helped[id] ? HELPED.wait : 1);
+export const gritOf = p => Math.min(GRIT.max, p.grit || 0);
 export const savedCount = p => EVERYONE.filter(id => p.rescued[id]).length;
 export const allFriendsLive = p => FRIENDS.every(id => p.live?.[id]);
 

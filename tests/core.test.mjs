@@ -29,6 +29,10 @@ test('윤슬을 데리고 내려오다 놓치면 종탑이 무너지고 해질�
   const p = fresh({ loop: 5 }); for (const i of FRIENDS) p.rescued[i] = true; const S = dusk(p); S.god = true; for (const i of FRIENDS) S.arrive(S.people[i]); S.t = 5; S.player.x = 1200; S.player.y = 330; S.step(); assert.equal(S.phase, 'descent');
   const q = S.people.seul; q.grip = 1; S.bump(q); S.player.x = 400; S.player.y = 2000; for (let i = 0; i < 60 * 25 && q.state !== 'lost'; i++) S.step(); assert.equal(q.state, 'lost'); assert.equal(S.tower.alive, false); assert.equal(S.phase, 'raid'); for (let i = 0; i < 60 * 50; i++) S.step(); assert.ok(S.starve > 0);
 });
+test('빈손으로 쓰러진 날은 영구히 강해지고 한도가 있다', () => {
+  const p = fresh({ loop: 3 }), a = P.calcStats(p, 'town'); let S = dusk(p); S.end('dead'); F.endDusk(p, S); assert.equal(p.grit, 1); const b = P.calcStats(p, 'town'); assert.ok(b.dmg > a.dmg && b.hp > a.hp); assert.equal(decode(encode(p, 1)).p.grit, 1);
+  S = dusk(p); S.arrive(S.people.bori); S.end('dead'); F.endDusk(p, S); assert.equal(p.grit, 1); p.grit = 1e6; assert.ok(P.calcStats(p, 'town').dmg < a.dmg * 5);
+});
 test('버스에 탄 동안은 손을 놓치지 않는다', () => {
   const p = fresh({ loop: 2 }), S = dusk(p); S.god = true; S.t = 5; const m = S.people.manbok; S.player.x = m.x; S.player.y = m.y; S.grab(m); m.grip = 1; m.inv = 0; S.player.x = 1200; S.player.y = 1290; S.ready(S.people.eungyeol); for (let i = 0; i < 200 && S.ride; i++) { S.spawn('runner', S.player.x, S.player.y); S.step(); assert.notEqual(m.state, 'down'); }
 });

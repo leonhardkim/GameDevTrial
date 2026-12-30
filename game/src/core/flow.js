@@ -9,7 +9,7 @@ export function toDusk(p) { if (p.phase !== 'stroll' && p.phase !== 'day') retur
 export function endDusk(p, sim) {
   if (p.phase !== 'dusk' || !sim.over) return null; const won = sim.over.why === 'won';
   const r = { loop: p.loop, t: Math.round(sim.t), kills: sim.kills, rice: Math.round(sim.gained), saved: [...sim.savedNow], tower: Math.round(sim.fallT ?? sim.t), won };
-  p.hist.push(r); if (won) { p.cleared = true; p.phase = 'ended'; } else { p.phase = 'result'; p.falls++; } p.live = {}; p.runStart = p.duskStart = null; return r;
+  p.hist.push(r); if (won) { p.cleared = true; p.phase = 'ended'; } else { p.phase = 'result'; p.falls++; if (p.loop > 1 && p.duskStart && savedCount(p) === p.duskStart.saved) { p.grit++; r.grit = true; } } p.live = {}; p.runStart = p.duskStart = null; return r;
 }
 export function toNight(p) { if (p.phase !== 'result') return false; beginRunForNight(p); p.nightT = 0; p.phase = 'night'; return true; }
 export function endNight(p, sim) { if (p.phase !== 'night' || !sim.over) return null; p.phase = 'day'; p.nightT = 0; const r = { why: sim.over.why, kills: sim.kills, rice: Math.round(sim.gained) }; return r; }
