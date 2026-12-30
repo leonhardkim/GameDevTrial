@@ -3,3 +3,5 @@ export { drawPerson, drawPortrait } from './art_people.js';
 export { drawEnemy } from './art_enemy.js';
 export { drawShot, drawPickup, drawIcon } from './art_fx.js';
 export { drawGround } from './art_ground.js';
+export { drawProp } from './art_props.js';
+export { drawSky, drawTable } from './art_scene.js';

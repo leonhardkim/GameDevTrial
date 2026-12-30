@@ -9,7 +9,7 @@ export class View {
   constructor(canvas, settings) { this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false }); this.set = settings; this.cam = { x: 0, y: 0 }; this.parts = []; this.nums = []; this.bubbles = {}; this.shake = 0; this.flash = 0; this.t = 0; this.zoom = 1; this.crack = 0; this.chips = {}; this.resize(); }
   resize() {
     const W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2) * (this.lowres || 1); this.W = W; this.H = H; this.dpr = d; this.cv.width = Math.round(W * d); this.cv.height = Math.round(H * d);
-    this.scale = clamp(Math.sqrt(W * H / (560 * 1150)), 0.45, 2.4); this.hw = W / this.scale / 2; this.hh = H / this.scale / 2;
+    this.scale = clamp(Math.sqrt(W * H / (505 * 1050)), 0.45, 2.4); this.hw = W / this.scale / 2; this.hh = H / this.scale / 2;
     const cs = getComputedStyle(document.documentElement), px = n => parseFloat(cs.getPropertyValue(n)) || 0; this.safe = { t: px('--sat'), b: px('--sab'), l: px('--sal'), r: px('--sar') };
   }
   attach(sim) { this.sim = sim; sim.view = { hw: this.hw, hh: this.hh }; this.cam.x = sim.player.x; this.cam.y = sim.player.y; this.parts.length = 0; this.nums.length = 0; this.bubbles = {}; this.shown = {}; this.barkT = 3; }
@@ -46,7 +46,7 @@ export class View {
   need(id) { const k = RESCUE[id]?.kind; return k && !['reach', 'final'].includes(k); }
   update(dt, paused) {
     this.t += dt; const S = this.sim; if (!S) return; const P = S.player; if (this.set.shake) this.shake *= Math.exp(-7 * dt); else this.shake = 0; this.flash = Math.max(0, this.flash - dt * 1.6);
-    const k = 1 - Math.exp(-7 * dt), B = S.map; let tx = P.x, ty = P.y - 20; tx = this.hw * 2 > B.w ? B.w / 2 : clamp(tx, this.hw, B.w - this.hw); ty = this.hh * 2 > B.h ? B.h / 2 : clamp(ty, this.hh - 60, B.h - this.hh + 60); this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k; S.view.hw = this.hw; S.view.hh = this.hh;
+    const k = 1 - Math.exp(-7 * dt), B = S.map; let tx = P.x, ty = P.y - 20; tx = this.hw * 2 > B.w ? B.w / 2 : clamp(tx, this.hw, B.w - this.hw); const low = document.querySelector('.talkbox') ? this.hh * 0.3 : 0; ty += low; ty = this.hh * 2 > B.h ? B.h / 2 : clamp(ty, this.hh - 60, B.h - this.hh + 60 + low); this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k; S.view.hw = this.hw; S.view.hh = this.hh;
     if (paused) return;
     for (const q of this.parts) { q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; } this.parts = this.parts.filter(q => q.life < q.max); for (const n of this.nums) n.t += dt; this.nums = this.nums.filter(n => n.t < 0.7);
     for (const i in this.bubbles) if ((this.bubbles[i].t -= dt) <= 0) delete this.bubbles[i];

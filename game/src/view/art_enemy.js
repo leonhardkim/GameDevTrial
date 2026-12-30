@@ -211,7 +211,7 @@ export function flameSprite(f) {
 export function drawEnemy(ctx, kind, x, y, r, o = {}) {
   if (kind === 'mothking') kind = 'moth'; else if (kind === 'golemking') kind = 'golem';
   const k = K[kind];
-  if (!k) { ctx.fillStyle = 'rgba(120,80,140,.7)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); return; }
+  if (!k) { const fs = ctx.fillStyle; ctx.fillStyle = 'rgba(120,80,140,.7)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.fillStyle = fs; return; }
   const t = o.t || 0, sd = o.seed || 0, dir = o.dir < 0 ? -1 : 1, f = Math.floor(t * k.fps * (o.slow ? .5 : 1) + sd * 60) % k.n, F0 = f < 0 ? 0 : f;
   const hp = kind === 'maw' ? (o.hp == null || o.hp > .66 ? 3 : o.hp > .33 ? 2 : 1) : 0;
   const b = boxOf(kind), s = spr(kind, F0, dir, hp), q = r / 50 * (kind === 'maw' ? 1 : 1 + (sd - .5) * .1);

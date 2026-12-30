@@ -24,19 +24,19 @@ function roads() {
   const w = (p, x0, y0, x1, y1, a) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 60); p.moveTo(x0, y0); for (let i = 1; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, o = i === n ? 0 : Math.sin(i * 1.3 + x0) * a; p.lineTo(x + (x0 === x1 ? o : 0), y + (y0 === y1 ? o : 0)); } };
   w(big, 1200, 285, 1200, 2450, 7); w(big, 300, 900, 2330, 900, 8); w(big, 300, 1650, 2330, 1650, 8);
   w(small, 1200, 1262, 1420, 1262, 3); w(small, 1720, 1470, 1720, 1650, 4); w(small, 1650, 1650, 1650, 2070, 6); w(small, 1650, 2072, 2150, 2072, 5); w(small, 2150, 2072, 2150, 1800, 5); w(small, 2110, 1800, 1650, 1800, 5);
-  w(small, 2020, 815, 2020, 900, 3); w(small, 620, 850, 620, 900, 3); w(small, 340, 1540, 420, 1650, 3); small.moveTo(735, 2060); small.quadraticCurveTo(820, 2200, 1000, 2280); small.quadraticCurveTo(1060, 2320, 1100, 2420); w(small, 860, 2225, 1010, 2290, 3); w(small, 1580, 2255, 1390, 2300, 4); w(small, 735, 2050, 735, 1650, 5);
+  w(small, 2020, 815, 2020, 900, 3); w(small, 620, 850, 620, 900, 3); w(small, 340, 1540, 420, 1650, 3); small.moveTo(735, 2060); small.quadraticCurveTo(820, 2200, 1000, 2280); small.quadraticCurveTo(1060, 2320, 1100, 2420); w(small, 860, 2225, 1010, 2290, 3); w(small, 1580, 2255, 1370, 2420, 4); w(small, 735, 2050, 735, 1650, 5);
   yard.ellipse(1200, 2440, 250, 62, 0, 0, TAU); yard.moveTo(1330, 262); yard.ellipse(1200, 262, 130, 62, 0, 0, TAU); yard.moveTo(800, 2036); yard.ellipse(640, 2036, 160, 52, 0, 0, TAU); yard.moveTo(2100, 2010); yard.ellipse(1900, 2016, 210, 48, 0, 0, TAU); yard.moveTo(2150, 838); yard.ellipse(2020, 838, 130, 40, 0, 0, TAU);
   return (ROAD = { big, small, yard });
 }
 function tuft(x, y, k, col) { S(`M${x},${y} q-2,-6 -6,-9 M${x + 1},${y} q0,-7 1,-12 M${x + 2},${y} q2,-5 6,-8`, col, 2.2); }
 function town(b, mood) {
   F(R(b.x, b.y, b.w, b.h), '#a3bd68');
-  cells(b, 210, 190, (x, y, k) => F(blob(x, y, 70 + k * 80, k * 99 | 0), k < .5 ? '#94b05e' : '#b2c976'));
+  cells(b, 210, 190, (x, y, k) => F(blob(x, y, 70 + k * 80, k * 99 | 0), k < .5 ? '#99b562' : '#aec673'));
   cells(b, 150, 90, (x, y, k) => { if (k < .55) F(blob(x, y, 22 + k * 40, k * 77 | 0, 8), k < .3 ? '#86a455' : '#bfd284'); });
   const r = roads(); c.lineCap = 'round'; c.lineJoin = 'round';
   // 흙길: 짙은 테 → 바탕 → 밝은 가운데
-  for (const [st, add] of [['rgba(70,60,40,.28)', 22], ['#b98a5c', 13], ['#e3bd86', 0]]) { S(r.small, st, 58 + add); S(r.big, st, 116 + add); F(r.yard, st); S(r.yard, st, add + 1); }
-  S(r.small, '#ecca97', 30); S(r.big, '#ecca97', 66);
+  for (const [st, add] of [['rgba(70,60,40,.28)', 22], ['#b08a62', 13], ['#dcbd8c', 0]]) { S(r.small, st, 58 + add); S(r.big, st, 116 + add); F(r.yard, st); S(r.yard, st, add + 1); }
+  S(r.small, '#e6cb9c', 30); S(r.big, '#e6cb9c', 66);
   cells(b, 62, 20, (x, y, k) => { const m = 34, onBig = Math.abs(x - 1200) < 48 && y > 260 && y < 2470 || (Math.abs(y - 900) < 46 || Math.abs(y - 1650) < 46) && x > 300 && x < 2330; if (onBig) { if (k < .34) { F(E(x + 1, y + 1.6, 3 + k * 8, 2.2 + k * 5), '#b98a5c'); F(E(x, y, 3 + k * 8, 2.2 + k * 5), k < .17 ? '#f7e2bb' : '#cfa371'); } else if (k > .82) S(`M${x},${y} q7,-3 15,0`, '#cfa371', 2.4); } });
   // 풀포기, 들꽃. 길 위는 피한다
   const road = (x, y) => Math.abs(x - 1200) < 76 && y > 200 && y < 2520 || (Math.abs(y - 900) < 72 || Math.abs(y - 1650) < 72) && x > 250 || (((x - 1200) / 265) ** 2 + ((y - 2440) / 75) ** 2 < 1) || Math.abs(x - 1650) < 40 && y > 1650 && y < 2100 || Math.abs(y - 2072) < 40 && x > 1650 && x < 2150 || Math.abs(x - 735) < 40 && y > 1650 && y < 2080;
@@ -49,13 +49,13 @@ function town(b, mood) {
     cells(b, 58, 20, (x, y, k) => { if (x > shore(y) + 24 && x < sandX(y) - 8) { if (k < .22) { O(`M${x},${y + 5} C${x - 9},${y + 1} ${x - 7},${y - 7} ${x},${y - 7} C${x + 7},${y - 7} ${x + 9},${y + 1} ${x},${y + 5}Z`, k < .1 ? '#ffb9a0' : '#fff3e0', 1.6, { lw: 1.6 }); } else if (k < .5) { F(E(x, y, 3 + k * 4, 2 + k * 2), '#d6b684'); } } else if (x < shore(y) - 30 && k < .5) S(`M${x},${y} q8,-6 16,0 q8,6 16,0`, 'rgba(255,255,255,.28)', 2.6); });
   }
   paper(b);
-  if (mood === 'ruin') cracks(b, '#3a0f28', '#ff6a45', .5);
   tint(b, TINT[mood]);
+  if (mood === 'ruin') cracks(b, '#2c0c26', '#ff7a4a', .55);
 }
-const TINT = { noon: [['multiply', '#fff4de']], dusk: [['multiply', '#dd9284'], ['source-over', 'rgba(92,44,120,.13)']], ruin: [['multiply', '#a8505e'], ['source-over', 'rgba(70,10,50,.16)']], night: [['multiply', '#5a6cb4'], ['source-over', 'rgba(20,20,70,.2)']] };
+const TINT = { noon: [['multiply', '#fff4de']], dusk: [['multiply', '#e6c2b2'], ['source-over', 'rgba(84,46,124,.25)']], ruin: [['multiply', '#c07a80'], ['source-over', 'rgba(84,14,56,.36)']], night: [['multiply', '#5a6cb4'], ['source-over', 'rgba(20,20,70,.2)']] };
 function tint(b, list) { for (const [op, col] of list || TINT.noon) { c.globalCompositeOperation = op; c.fillStyle = col; c.fillRect(b.x, b.y, b.w, b.h); } c.globalCompositeOperation = 'source-over'; }
 function cracks(b, d, g, prob) {
-  cells(b, 230, 240, (x, y, k, i, j) => { if (k > prob) return; let a = hash(i, j, 9) * TAU, p = `M${x},${y}`, X = x, Y = y; const br = []; for (let n = 0; n < 7; n++) { a += (hash(i * 7 + n, j, 11) - .5) * 1.5; X += Math.cos(a) * 26; Y += Math.sin(a) * 20; p += `L${X},${Y}`; if (n % 3 === 1) br.push(`M${X},${Y}l${Math.cos(a + 1.1) * 26},${Math.sin(a + 1.1) * 20}l${Math.cos(a + .6) * 18},${Math.sin(a + .6) * 14}`); } p += br.join(''); S(p, d, 11); S(p, '#a02a3c', 6); S(p, g, 2.6); });
+  cells(b, 230, 240, (x, y, k, i, j) => { if (k > prob) return; let a = hash(i, j, 9) * TAU, p = `M${x},${y}`, X = x, Y = y; const br = []; for (let n = 0; n < 7; n++) { a += (hash(i * 7 + n, j, 11) - .5) * 1.5; X += Math.cos(a) * 26; Y += Math.sin(a) * 20; p += `L${X},${Y}`; if (n % 3 === 1) br.push(`M${X},${Y}l${Math.cos(a + 1.1) * 26},${Math.sin(a + 1.1) * 20}l${Math.cos(a + .6) * 18},${Math.sin(a + .6) * 14}`); } p += br.join(''); S(p, 'rgba(255,90,60,.13)', 24); S(p, d, 8); S(p, '#c23a3c', 4); S(p, g, 1.8); });
 }
 // ── 달밤장 ──
 const C = 1300;
@@ -112,8 +112,8 @@ function lowTile(ctx, map, mood, b) { // 아직 안 구운 자리는 흐린 전�
 }
 const FOAM = { noon: 'rgba(255,255,255,.75)', dusk: 'rgba(255,226,206,.62)', ruin: 'rgba(255,170,160,.5)', night: 'rgba(190,215,255,.5)' };
 function sea(ctx, v, t, mood) {
-  if (v.x > 210) return; const ss = ctx.strokeStyle, lw = ctx.lineWidth, ya = Math.floor(v.y / 24) * 24; ctx.strokeStyle = FOAM[mood];
-  for (let k = 0; k < 3; k++) { const ph = (t * .16 + k / 3) % 1, off = -78 + ph * 84; ctx.globalAlpha *= 1; ctx.lineWidth = 1.5 + Math.sin(ph * Math.PI) * 4; ctx.beginPath(); for (let y = ya; y < v.y + v.h + 24; y += 24) { const x = shore(y) + off + Math.sin(y * .06 + t + k * 2) * 4; y === ya ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+  if (v.x > 210) return; const ss = ctx.strokeStyle, lw = ctx.lineWidth, ya = Math.floor(v.y / 12) * 12; ctx.strokeStyle = FOAM[mood];
+  for (let k = 0; k < 3; k++) { const ph = (t * .16 + k / 3) % 1, off = -78 + ph * 84; ctx.globalAlpha *= 1; ctx.lineWidth = 1.5 + Math.sin(ph * Math.PI) * 4; ctx.beginPath(); for (let y = ya; y < v.y + v.h + 12; y += 12) { const x = shore(y) + off + Math.sin(y * .06 + t + k * 2) * 4; y === ya ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
   ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i < 9; i++) { const y = ya + hash(i, 3) * v.h, x = 20 + hash(i, 4) * 90 + Math.sin(t * .7 + i) * 8, w = 7 + 5 * Math.sin(t * 2 + i * 1.7); if (w > 4) { ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); } } ctx.stroke(); ctx.strokeStyle = ss; ctx.lineWidth = lw;
 }
 function flies(ctx, v, t) { // 반딧불

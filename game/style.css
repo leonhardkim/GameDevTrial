@@ -10,7 +10,7 @@ html,body{height:100%;overflow:hidden;background:#241a30;color:var(--ink);font:5
 #fade{position:fixed;inset:0;background:#1a1022;opacity:0;pointer-events:none;transition:opacity .5s}#fade.on{opacity:1}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 128px);transform:translate(-50%,-12px);max-width:86vw;background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:999px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.btn{min-height:50px;padding:10px 22px;border-radius:14px;background:var(--paper);border:3px solid var(--ink);font-weight:800;box-shadow:0 4px 0 var(--ink);transition:transform .06s,box-shadow .06s;display:inline-flex;gap:8px;align-items:center;justify-content:center}
+.btn{color:var(--ink);min-height:50px;padding:10px 22px;border-radius:14px;background:var(--paper);border:3px solid var(--ink);font-weight:800;box-shadow:0 4px 0 var(--ink);transition:transform .06s,box-shadow .06s;display:inline-flex;gap:8px;align-items:center;justify-content:center}
 .btn:active,.btn.push{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}.btn.hot{background:var(--fire);color:#fff8e6}.btn.sun{background:var(--sun)}.btn[disabled]{filter:grayscale(.7) brightness(.82);box-shadow:none;transform:translateY(4px)}
 .btn.small{min-height:44px;padding:6px 14px}
 canvas.ic{display:block;flex:none}
@@ -52,3 +52,6 @@ canvas.ic{display:block;flex:none}
 .stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.stat{background:rgba(43,26,46,.72);border-radius:14px;padding:8px 14px;display:flex;gap:8px;align-items:center;font-weight:700}.stat em{font-style:normal;color:var(--sun);font-weight:800}
 .credit{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 9vh);text-align:center;color:var(--paper);padding:0 24px;font:700 calc(var(--fs)*1.25)/1.7 var(--serif);animation:rise .9s;text-shadow:0 2px 6px #000}@keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+
+body:has(.talkbox) #hud,body:has(.scrim .cards) #dash{visibility:hidden}
+.panel{scrollbar-width:thin;scrollbar-color:#b89b6c transparent}

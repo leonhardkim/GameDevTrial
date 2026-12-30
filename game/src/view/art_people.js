@@ -234,8 +234,9 @@ export function drawPerson(ctx, id, x, y, o = {}) {
   if (o.alpha != null && o.alpha < 1) ctx.globalAlpha = pa * clamp(o.alpha);
   if (o.dir === -1) { ctx.save(); ctx.translate(x, y); ctx.scale(-1, 1); put(ctx, s, 0, 0, k); ctx.restore(); } else put(ctx, s, x, y, k);
   if (pose === 'down') { // 빙빙 도는 별
-    ctx.fillStyle = '#ffe27a';
+    const fs = ctx.fillStyle; ctx.fillStyle = '#ffe27a';
     for (let i = 0; i < 3; i++) { const a = t * 4 + i * TAU / 3, hx = x + (-14 * (o.dir === -1 ? -1 : 1) + Math.cos(a) * 9) * k * p.b.s, hy = y + (-21 + Math.sin(a) * 3) * k * p.b.s; ctx.beginPath(); ctx.arc(hx, hy, 1.7 * k, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = fs;
   }
   ctx.globalAlpha = pa;
 }
